@@ -1,6 +1,8 @@
 import path from "node:path";
 import { defineConfig } from "vitest/config";
 
+const rootDir = import.meta.dirname;
+
 export default defineConfig({
   test: {
     environment: "node",
@@ -9,9 +11,9 @@ export default defineConfig({
     restoreMocks: true,
   },
   resolve: {
-    conditions: ["react-server"],
     alias: {
-      "@": path.resolve(__dirname, "."),
+      "@": rootDir,
+      "server-only": path.resolve(rootDir, "node_modules/server-only/empty.js"),
     },
   },
 });
