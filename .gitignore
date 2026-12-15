@@ -10,18 +10,9 @@
 # Production builds
 /build
 
-# Generated Prisma Client
-/generated/prisma
-
-# Testing & coverage
-/coverage
-
-# Environment files (never commit real secrets)
+# Environment files
 .env
 .env.local
-.env.development.local
-.env.test.local
-.env.production.local
 .env*.local
 
 # Logs & debug
