@@ -1,0 +1,39 @@
+x-postgres-password: &postgres-password ${POSTGRES_PASSWORD:-group8-local-dev}
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: group8
+      POSTGRES_USER: group8
+      POSTGRES_PASSWORD: *postgres-password
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U group8 -d group8"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  migrate:
+    image: node:22-bookworm
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      POSTGRES_PASSWORD: *postgres-password
+    working_dir: /workspace
+    volumes:
+      - ./prisma:/workspace/prisma:ro
+    command:
+      - sh
+      - -ec
+      - |
+        password=$$(node -p 'encodeURIComponent(process.env.POSTGRES_PASSWORD)')
+        export DATABASE_URL="postgresql://group8:$$password@db:5432/group8"
+        exec npx --yes prisma@6.19.0 migrate deploy
+
+volumes:
+  postgres-data:

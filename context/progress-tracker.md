@@ -27,9 +27,15 @@ change.
   - `/quote/[id]` — status branches, StatusChip, PriceCard, ConfirmSheet, factors, buy toast.
   - Vitest + Testing Library: form blocks empty submit; status actions; buy → BOUGHT.
 
+- **Member 4 — Underwriter screens (U1, U2), on mock data**
+  - `app/underwriter/` — case list and case page with answers, refer reasons, price breakdown, and decision form. Uses the shared customer theme.
+  - `services/decision.service.ts`, `schemas/decision.schema.ts` — decision rules and risk level, tested in `tests/unit/decision.service.test.ts`.
+  - `features/underwriter/data.ts` — the only data access for these screens; in-memory until the quote repository is ready.
+
 ## In Progress
 
 - Member 2: Prisma quote table, repository, API routes (A1, A3, A4).
+- Member 3: customer screens (C1, C2, A2).
 - Member 4: underwriter screens, context files, README (U1, U2).
 
 ## Next Up
