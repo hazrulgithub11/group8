@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { NewQuoteForm } from "@/components/quote/new-quote-form";
 
 export const metadata: Metadata = {
-  title: "New quote",
+  title: "Café questionnaire",
 };
 
 export default function NewQuotePage() {

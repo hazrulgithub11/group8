@@ -16,7 +16,7 @@ approved price. Full requirements: `quote-and-buy-requirements.md`.
 
 ## Core User Flow
 
-1. Customer answers the questionnaire: building type, staff, fryer, yearly revenue (C1).
+1. Customer completes the café questionnaire (sections A–E); IN ENGINE answers (building, staff, fryer, revenue) price the quote (C1).
 2. The quote shows the price and either Buy or Request review (C2, P3).
 3. Buy records the purchase; no real payment (A4).
 4. Request review sends the case to the underwriter queue (U1).
