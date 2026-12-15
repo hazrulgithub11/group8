@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { Sidebar } from "@/features/underwriter/components/sidebar";
+import { groupByClient } from "@/features/underwriter/clients";
 import { listCases } from "@/features/underwriter/data";
 import { byLongestWait } from "@/features/underwriter/format";
 import { getRiskLevel } from "@/services/decision.service";
@@ -30,6 +31,7 @@ export default async function UnderwriterLayout({
         }))}
         waitingCount={waiting.length}
         decidedCount={cases.length - waiting.length}
+        clientCount={groupByClient(cases).length}
       />
       <main className="mx-auto w-full max-w-[90rem] min-w-0 flex-1 px-4 py-5 lg:px-6">
         {children}

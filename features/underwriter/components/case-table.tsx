@@ -13,7 +13,7 @@ import type { QuoteCase } from "@/features/underwriter/types";
 import { getRiskLevel } from "@/services/decision.service";
 
 const COLUMNS =
-  "md:grid md:grid-cols-[1.3fr_1.4fr_7rem_6rem_8.5rem_1rem] md:items-center md:gap-4";
+  "md:grid md:grid-cols-[1.3fr_1.4fr_7rem_6rem_11rem_1rem] md:items-center md:gap-4";
 
 export function CaseTable({
   cases,

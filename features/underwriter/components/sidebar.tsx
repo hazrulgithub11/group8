@@ -1,6 +1,6 @@
 "use client";
 
-import { ClipboardCheck, LayoutDashboard } from "lucide-react";
+import { ClipboardCheck, LayoutDashboard, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -16,10 +16,12 @@ export function Sidebar({
   cases,
   waitingCount,
   decidedCount,
+  clientCount,
 }: {
   cases: SidebarCase[];
   waitingCount: number;
   decidedCount: number;
+  clientCount: number;
 }) {
   const pathname = usePathname();
   const links = [
@@ -34,6 +36,12 @@ export function Sidebar({
       label: "Decided",
       icon: ClipboardCheck,
       count: decidedCount,
+    },
+    {
+      href: "/underwriter/clients",
+      label: "Clients",
+      icon: Users,
+      count: clientCount,
     },
   ];
 
@@ -62,14 +70,14 @@ export function Sidebar({
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium",
+                  "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium lg:gap-2.5",
                   focus,
                   active
                     ? "bg-white text-brand"
                     : "text-white/85 hover:bg-white/10 hover:text-white",
                 )}
               >
-                <Icon className="size-4" aria-hidden="true" />
+                <Icon className="hidden size-4 sm:block" aria-hidden="true" />
                 {label}
                 <span className="ml-auto text-xs tabular-nums">{count}</span>
               </Link>

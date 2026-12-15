@@ -6,6 +6,8 @@ import type { PriceResult, QuoteInput, QuoteStatus } from "@/types/quote";
  */
 export type QuoteCase = {
   id: string;
+  /** Identifies the customer, so one client's cases group together. */
+  clientId: string;
   businessName: string;
   input: QuoteInput;
   result: PriceResult;

@@ -20,6 +20,7 @@ export function formatDateTime(iso: string): string {
   return new Date(iso).toLocaleString("en-MY", {
     day: "numeric",
     month: "short",
+    year: "numeric",
     hour: "numeric",
     minute: "2-digit",
     timeZone: "Asia/Kuala_Lumpur",

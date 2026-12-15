@@ -28,6 +28,7 @@ function makeCase(
   };
   return {
     id,
+    clientId: id,
     businessName: `Café ${id}`,
     input: full,
     result: priceQuote(full),

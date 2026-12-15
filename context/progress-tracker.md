@@ -21,10 +21,10 @@ change.
   - `tests/unit/` — Vitest tests for every factor, limit, refer rule, and input check (`npm test`).
 
 - **Member 4 — Underwriter screens (U1, U2), on mock data**
-  - `app/underwriter/` — staff dashboard with a sidebar: figures, charts that filter the case table, decided cases, and a case page with the decision form. Uses the shared colours with tighter corners.
+  - `app/underwriter/` — staff dashboard with a sidebar: figures, charts that filter the case table, decided cases, clients, and a case page with the decision form. Uses the shared colours with tighter corners.
   - `features/underwriter/dashboard.ts` — filtering, sorting, and chart counts, tested in `tests/unit/underwriter-dashboard.test.ts`.
   - `services/decision.service.ts`, `schemas/decision.schema.ts` — decision rules and risk level, tested in `tests/unit/decision.service.test.ts`.
-  - `features/underwriter/data.ts` — the only data access for these screens; in-memory until the quote repository is ready.
+  - `features/underwriter/data.ts` — the only data access for these screens; in-memory for now. Its header explains how to connect the quote repository.
 
 ## In Progress
 

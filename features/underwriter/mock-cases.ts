@@ -13,6 +13,7 @@ export function createMockCases(now: number = Date.now()): QuoteCase[] {
     input: QuoteInput,
   ): QuoteCase => ({
     id,
+    clientId: businessName,
     businessName,
     input,
     result: priceQuote(input),
@@ -38,6 +39,31 @@ export function createMockCases(now: number = Date.now()): QuoteCase[] {
   });
 
   return [
+    // Earlier cases for clients who are also waiting now.
+    decided(
+      referred("Q-0874", "Kopi Corner", 8_790, {
+        buildingType: "WOOD",
+        staffCount: 3,
+        hasFryer: true,
+        annualRevenue: 140_000,
+      }),
+      "APPROVED",
+      8_764,
+      1_450,
+      null,
+    ),
+    decided(
+      referred("Q-0902", "Harbour Street Bakery", 8_410, {
+        buildingType: "CONCRETE",
+        staffCount: 16,
+        hasFryer: false,
+        annualRevenue: 610_000,
+      }),
+      "COUNTER_OFFERED",
+      8_380,
+      1_350,
+      "The price allows for the larger team you plan to hire this year.",
+    ),
     referred("Q-1044", "Old Town Toast", 38.5, {
       buildingType: "WOOD",
       staffCount: 9,
