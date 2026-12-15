@@ -25,7 +25,7 @@ const dateFormat = new Intl.DateTimeFormat("en-GB", {
 function toSavedQuote(quote: StoredQuote): SavedQuote {
   return {
     id: quote.id,
-    cafeName: customer.cafeName,
+    cafeName: quote.cafeName,
     createdAt: dateFormat.format(quote.createdAt),
     purchasedAt: quote.purchase ? dateFormat.format(quote.purchase.purchasedAt) : undefined,
     reviewRequestedAt: quote.reviewRequestedAt?.toISOString(),
@@ -241,7 +241,7 @@ export async function markReviewRequested(email: string, id: string) {
   });
 }
 
-export async function recordPurchase(email: string, id: string) {
+export async function recordPurchaseForCustomer(email: string, id: string) {
   const where = { id, customer: { email } };
   return db.$transaction(async (transaction) => {
     const updated = await transaction.quote.updateMany({
@@ -256,5 +256,55 @@ export async function recordPurchase(email: string, id: string) {
       data: { quoteId: id, price: quote.counterOfferPrice ?? quote.price },
     });
     return toSavedQuote({ ...quote, purchase });
+  });
+}
+
+const quoteWithPurchase = { include: { purchase: true } } satisfies Prisma.QuoteDefaultArgs;
+export type QuoteRecord = Prisma.QuoteGetPayload<typeof quoteWithPurchase>;
+
+export async function findOrCreateCustomer(email: string) {
+  return db.user.upsert({
+    where: { email },
+    update: {},
+    create: { email, role: "CUSTOMER" },
+    select: { id: true },
+  });
+}
+
+export async function createQuote(data: Prisma.QuoteUncheckedCreateInput) {
+  return db.quote.create({ data, ...quoteWithPurchase });
+}
+
+export async function listQuotesForCustomer(customerId: string) {
+  return db.quote.findMany({
+    where: { customerId },
+    orderBy: { createdAt: "desc" },
+    ...quoteWithPurchase,
+  });
+}
+
+export async function findQuoteForCustomer(customerId: string, referenceNumber: number) {
+  return db.quote.findFirst({
+    where: { customerId, referenceNumber },
+    ...quoteWithPurchase,
+  });
+}
+
+export async function recordPurchase(
+  quoteId: string,
+  fromStatus: QuoteRecord["status"],
+  price: number,
+) {
+  return db.$transaction(async (tx) => {
+    const { count } = await tx.quote.updateMany({
+      where: { id: quoteId, status: fromStatus },
+      data: { status: "BOUGHT" },
+    });
+    if (count === 0) return null;
+    await tx.purchase.create({ data: { quoteId, price } });
+    return tx.quote.findUniqueOrThrow({
+      where: { id: quoteId },
+      ...quoteWithPurchase,
+    });
   });
 }

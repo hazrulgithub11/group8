@@ -1,10 +1,22 @@
-import { recordPurchase } from "@/repositories/quote.repository";
-import { customerSession } from "../../customer-session";
-import { quoteId, quoteResponse } from "../../response";
+import { apiError, json } from "@/lib/api-response";
+import {
+  buyCustomerQuote,
+  QuoteNotBuyableError,
+  QuoteNotFoundError,
+} from "@/services/quote.server";
 
-export async function POST(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+export const runtime = "nodejs";
+
+export async function POST(
+  _request: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
   const { id } = await params;
-  const { email } = await customerSession();
-  const quote = email && quoteId.safeParse(id).success ? await recordPurchase(email, id) : null;
-  return quoteResponse(quote, "This quote cannot be bought in its current status.");
+  try {
+    return json({ quote: await buyCustomerQuote(id) });
+  } catch (error) {
+    if (error instanceof QuoteNotFoundError) return apiError(404, error.message);
+    if (error instanceof QuoteNotBuyableError) return apiError(409, error.message);
+    throw error;
+  }
 }

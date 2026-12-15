@@ -1,37 +1,17 @@
-import { currentAdmin } from "@/lib/admin-session";
-import { findPendingReferrals, findQuotes } from "@/repositories/quote.repository";
+import { apiError, json, readJson, validationError } from "@/lib/api-response";
 import { quoteInputSchema } from "@/schemas/quote.schema";
-import { saveQuote } from "@/services/quote.service";
-import { customerSession } from "./customer-session";
-import { json, readJsonBody } from "./response";
+import { createCustomerQuote, listCustomerQuotes } from "@/services/quote.server";
 
-const storableQuoteInput = quoteInputSchema.refine(
-  ({ annualRevenue }) =>
-    annualRevenue <= 999_999_999_999.99 && Number(annualRevenue.toFixed(2)) === annualRevenue,
-  { path: ["annualRevenue"], message: "Enter a valid amount with at most two decimal places." },
-);
+export const runtime = "nodejs";
 
-export async function GET(request: Request) {
-  const status = new URL(request.url).searchParams.get("status");
-  if (status !== null) {
-    if (status !== "REFERRED") return json({ error: "The only supported status filter is REFERRED." }, 400);
-    if (!(await currentAdmin())) return json({ error: "Admin access required." }, 403);
-    return json(await findPendingReferrals());
-  }
-
-  const { email } = await customerSession();
-  return json(email ? await findQuotes(email) : []);
+export async function GET() {
+  return json({ quotes: await listCustomerQuotes() });
 }
 
 export async function POST(request: Request) {
-  const body = await readJsonBody(request);
-  if (body instanceof Response) return body;
-  const result = storableQuoteInput.safeParse(body);
-  if (!result.success) {
-    const issues = result.error.issues.map(({ path, message }) => ({ path, message }));
-    return json({ error: "Check your quote details.", issues }, 400);
-  }
-
-  const session = await customerSession();
-  return json(await saveQuote(session.email ?? session.start(), result.data), 201);
+  const body = await readJson(request);
+  if (body === null) return apiError(400, "Send a JSON body");
+  const parsed = quoteInputSchema.safeParse(body);
+  if (!parsed.success) return validationError(parsed.error);
+  return json({ quote: await createCustomerQuote(parsed.data) }, 201);
 }

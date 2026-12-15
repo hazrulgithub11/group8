@@ -38,8 +38,8 @@ export function QuoteHeader({ initials, name }: { initials: string; name: string
 
         <div className="relative mt-9 md:mt-14 md:ml-[4%]">
           <p className="text-sm text-white/70">Hi {name} 👋</p>
-          <h1 className="mt-2 max-w-[13ch] text-[2.4rem] leading-[1.02] font-bold tracking-tight sm:text-5xl md:text-[4.25rem]">
-            Insure your café in four answers.
+          <h1 className="mt-2 max-w-[14ch] text-[2.4rem] leading-[1.02] font-bold tracking-tight sm:text-5xl md:text-[4.25rem]">
+            Insure your café, question by question.
             <span
               aria-hidden
               className="ml-3 inline-grid size-12 translate-y-1 rotate-[14deg] place-items-center rounded-[1.1rem] bg-promo-cyan align-middle text-brand shadow-[0_14px_30px_-12px_rgb(0_0_0/0.45)] md:ml-5 md:size-20"

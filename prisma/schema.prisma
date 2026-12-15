@@ -95,6 +95,8 @@ model Quote {
   reviewedAt          DateTime?       @db.Timestamptz(3)
   purchase            Purchase?
   createdAt           DateTime        @default(now()) @db.Timestamptz(3)
+  referenceNumber     Int             @unique @default(autoincrement())
+  cafeName            String          @default("Neighbourhood Café")
 
   @@index([customerId, createdAt])
   @@index([status, reviewRequestedAt])
