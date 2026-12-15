@@ -20,7 +20,8 @@
     "db:seed": "tsx --conditions=react-server prisma/seed.ts",
     "db:studio": "prisma studio",
     "db:validate": "prisma validate",
-    "env:check": "tsx --conditions=react-server -e \"import 'dotenv/config'; import { getServerEnv } from './config/env'; getServerEnv(); console.log('Environment variables are valid.');\""
+    "env:check": "tsx --conditions=react-server -e \"import { config } from 'dotenv'; config({ path: '.env.local' }); config(); import { getServerEnv } from './config/env'; getServerEnv(); console.log('Environment variables are valid.');\"",
+    "postinstall": "prisma generate"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",
