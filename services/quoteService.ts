@@ -9,11 +9,11 @@ async function readJson<T>(response: Response): Promise<T> {
   return response.json();
 }
 
-export async function createQuote(input: QuoteInput): Promise<SavedQuote> {
+export async function createQuote(input: QuoteInput, cafeName?: string): Promise<SavedQuote> {
   return readJson(await fetch(quotesUrl, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(input),
+    body: JSON.stringify({ ...input, cafeName: cafeName?.trim() || undefined }),
   }));
 }
 

@@ -19,7 +19,9 @@ const input: QuoteInput = {
 
 const referred: QuoteCase = {
   id: "Q-1",
+  reference: "Q-1",
   clientId: "c1",
+  agentNote: null,
   businessName: "Test Café",
   input,
   result: priceQuote(input),

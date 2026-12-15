@@ -28,7 +28,9 @@ function makeCase(
   };
   return {
     id,
+    reference: id,
     clientId: id,
+    agentNote: null,
     businessName: `Café ${id}`,
     input: full,
     result: priceQuote(full),

@@ -38,6 +38,8 @@ export type QuoteStatus =
 
 export type SavedQuote = {
   id: string;
+  /** Short case number to show people, such as Q-1100. */
+  reference?: string;
   cafeName: string;
   createdAt: string;
   purchasedAt?: string;

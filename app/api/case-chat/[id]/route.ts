@@ -1,34 +1,61 @@
-import { addMessage, listMessages } from "@/features/underwriter/chat";
-import { getCase } from "@/features/underwriter/data";
-import { chatMessageSchema } from "@/schemas/chat.schema";
+import { json, quoteId, readJsonBody } from "@/app/api/quotes/response";
+import { currentStaff } from "@/lib/admin-session";
+import {
+  insertCaseMessage,
+  listCaseMessages,
+} from "@/repositories/case-message.repository";
+import {
+  findAssignedReferral,
+  findReferral,
+} from "@/repositories/quote.repository";
+import { chatMessageSchema, chatRoleSchema } from "@/schemas/chat.schema";
 
 type Context = { params: Promise<{ id: string }> };
 
-const notFound = () =>
-  Response.json({ error: "This case could not be found." }, { status: 404 });
-
-// TODO: once staff sign-in is connected, check the session here and take the
-// sender from it instead of trusting `from` in the request.
-export async function GET(_request: Request, { params }: Context) {
+/**
+ * `?as=` says which workspace is asking, because one browser can be signed in to
+ * both. The matching session must exist, and the case must be open to that person.
+ */
+async function authorise(request: Request, { params }: Context) {
   const { id } = await params;
-  if (!(await getCase(id))) return notFound();
-  return Response.json(await listMessages(id), {
-    headers: { "Cache-Control": "no-store" },
-  });
+  const role = chatRoleSchema.safeParse(
+    new URL(request.url).searchParams.get("as"),
+  );
+  if (!role.success) return json({ error: "Unknown chat role." }, 400);
+
+  const agent = role.data === "AGENT";
+  const staff = await currentStaff(agent ? "AGENT" : "ADMIN");
+  if (!staff) return json({ error: "Sign in to use the chat." }, 403);
+
+  const quote = !quoteId.safeParse(id).success
+    ? null
+    : agent
+      ? await findAssignedReferral(staff.id, id)
+      : await findReferral(id);
+  if (!quote?.forwardedAt) return json({ error: "Case not found." }, 404);
+  return { caseId: id, staffId: staff.id };
 }
 
-export async function POST(request: Request, { params }: Context) {
-  const { id } = await params;
-  if (!(await getCase(id))) return notFound();
+export async function GET(request: Request, context: Context) {
+  const access = await authorise(request, context);
+  if (access instanceof Response) return access;
+  return json(await listCaseMessages(access.caseId));
+}
 
-  const parsed = chatMessageSchema.safeParse(
-    await request.json().catch(() => null),
-  );
+/** Saves a message and returns the whole conversation. */
+export async function POST(request: Request, context: Context) {
+  const access = await authorise(request, context);
+  if (access instanceof Response) return access;
+
+  const body = await readJsonBody(request);
+  if (body instanceof Response) return body;
+  const parsed = chatMessageSchema.safeParse(body);
   if (!parsed.success) {
-    return Response.json(
+    return json(
       { error: parsed.error.issues[0]?.message ?? "Check your message." },
-      { status: 400 },
+      400,
     );
   }
-  return Response.json(await addMessage(id, parsed.data), { status: 201 });
+  await insertCaseMessage(access.caseId, access.staffId, parsed.data.text);
+  return json(await listCaseMessages(access.caseId), 201);
 }

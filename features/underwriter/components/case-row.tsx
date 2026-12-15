@@ -44,7 +44,7 @@ export function CaseRow({
               {quote.businessName}
             </span>
             <span className="font-mono text-[0.65rem] text-muted-foreground">
-              #{quote.id}
+              #{quote.reference}
             </span>
           </span>
           <span className="mt-1 block text-xs text-muted-foreground">

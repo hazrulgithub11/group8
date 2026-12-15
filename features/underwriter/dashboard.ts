@@ -45,7 +45,7 @@ export function filterCases(
     (quote) =>
       (!search ||
         quote.businessName.toLowerCase().includes(search) ||
-        quote.id.toLowerCase().includes(search)) &&
+        quote.reference.toLowerCase().includes(search)) &&
       (!filters.risk || getRiskLevel(quote.result) === filters.risk) &&
       (!filters.reason || quote.result.referReasons.includes(filters.reason)) &&
       (!filters.wait || getWaitBand(quote.createdAt, now) === filters.wait),

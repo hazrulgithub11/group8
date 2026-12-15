@@ -2,8 +2,9 @@ import { z } from "zod";
 
 export const MESSAGE_LIMIT = 1000;
 
+export const chatRoleSchema = z.enum(["UNDERWRITER", "AGENT"]);
+
 export const chatMessageSchema = z.object({
-  from: z.enum(["UNDERWRITER", "AGENT"]),
   text: z
     .string()
     .trim()
@@ -11,6 +12,10 @@ export const chatMessageSchema = z.object({
     .max(MESSAGE_LIMIT, `Keep it under ${MESSAGE_LIMIT} characters`),
 });
 
-export type ChatMessageInput = z.infer<typeof chatMessageSchema>;
-export type ChatRole = ChatMessageInput["from"];
-export type ChatMessage = ChatMessageInput & { id: string; sentAt: string };
+export type ChatRole = z.infer<typeof chatRoleSchema>;
+export type ChatMessage = {
+  id: string;
+  from: ChatRole;
+  text: string;
+  sentAt: string;
+};

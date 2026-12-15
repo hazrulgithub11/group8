@@ -5,6 +5,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { LoadingSpinner } from "@/components/feedback/loading-spinner";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { CaseChat } from "@/features/underwriter/components/case-chat";
 import { formatRM, statusMeta } from "@/lib/quote-data";
 import { agentApi, AgentApiError } from "@/services/agent-api";
 import type { AgentCase } from "@/types/quote";
@@ -80,7 +81,7 @@ export function CaseReview({ id, onForwarded, onSessionExpired }: {
     <article aria-labelledby="case-title" className="overflow-hidden rounded-xl border bg-card shadow-xs">
       <header className="flex flex-wrap justify-between gap-4 border-b bg-panel/55 px-5 py-5 sm:px-6">
         <div className="min-w-0">
-          <p className="font-mono text-xs tracking-wide text-muted-foreground">#{caseReference(quote.id)}</p>
+          <p className="font-mono text-xs tracking-wide text-muted-foreground">#{quote.reference ?? caseReference(quote.id)}</p>
           <h2 id="case-title" className="mt-1 text-2xl font-bold tracking-tight">{quote.cafeName}</h2>
           <p className="mt-1 break-all text-sm text-muted-foreground">{clientLabel(quote)}</p>
         </div>
@@ -139,6 +140,7 @@ export function CaseReview({ id, onForwarded, onSessionExpired }: {
         )}
 
         {quote.forwardedAt ? (
+          <>
           <section aria-label="Forwarded to underwriting" className="rounded-lg border bg-teal-soft/40 p-4">
             <h3 className="flex items-center gap-2 text-sm font-semibold">
               <CheckCircle2 className="size-4" aria-hidden /> Forwarded to underwriting
@@ -146,6 +148,8 @@ export function CaseReview({ id, onForwarded, onSessionExpired }: {
             <p className="mt-1.5 text-xs text-muted-foreground">{formatCaseTime(quote.forwardedAt)}</p>
             {quote.agentNote && <p className="mt-2 text-sm whitespace-pre-wrap break-words">{quote.agentNote}</p>}
           </section>
+          <CaseChat caseId={quote.id} role="AGENT" />
+          </>
         ) : (
           <form onSubmit={forward} className="space-y-3 border-t pt-4">
             <Label htmlFor="handoff-note">Note to underwriter</Label>

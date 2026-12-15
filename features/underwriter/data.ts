@@ -1,60 +1,104 @@
-import { createMockCases } from "@/features/underwriter/mock-cases";
+import "server-only";
+
+import { redirect } from "next/navigation";
+
 import type { QuoteCase } from "@/features/underwriter/types";
+import { currentAdmin } from "@/lib/admin-session";
+import {
+  listAgentIntake,
+  listAgents,
+  listUnderwriterReferrals,
+  recordDecision,
+} from "@/repositories/quote.repository";
 import type { Decision } from "@/schemas/decision.schema";
 import { applyDecision, DecisionError } from "@/services/decision.service";
+import type { AgentCase, ReviewDecision } from "@/types/quote";
 
-/**
- * The only place the underwriter screens touch data.
- * Currently in-memory mock data that resets when the server restarts.
- *
- * To use the real database, replace the three function bodies below and keep
- * what they return. Nothing else in the underwriter pages needs to change,
- * apart from adding the staff sign-in. How SavedQuote maps to QuoteCase:
- *
- *   clientId        client.id (on AgentCase, not on SavedQuote)
- *   businessName    cafeName (must be each customer's own name)
- *   result          { decision: "REFER", price, factors, referReasons }
- *   createdAt       reviewRequestedAt, as an ISO date-time
- *   finalPrice      underwriterPrice ?? null
- *   underwriterNote underwriterNote ?? null
- *   decidedAt       reviewedAt ?? null, as an ISO date-time
- *
- * listCases must return waiting AND decided cases.
- * Decision types map to review actions: APPROVE is APPROVED, COUNTER_OFFER is
- * COUNTER_OFFERED, DECLINE is DECLINED. The review API needs a note for every
- * decision, but the Accept form does not ask for one, so send a default note.
- * Check the signed-in admin in every function, including saveDecision, and
- * throw DecisionError when the case has already been decided.
- */
-const store = globalThis as typeof globalThis & {
-  underwriterCases?: Map<string, QuoteCase>;
-};
+/** The only place the underwriter screens touch data. */
 
-function cases(): Map<string, QuoteCase> {
-  store.underwriterCases ??= new Map(
-    createMockCases().map((quote) => [quote.id, quote]),
-  );
-  return store.underwriterCases;
+export const LOGIN_PATH = "/underwriter-login";
+
+async function requireUnderwriter() {
+  return (await currentAdmin()) ?? redirect(LOGIN_PATH);
 }
 
-/** Cases waiting for an underwriter, plus those an underwriter has decided. */
+export function toQuoteCase(quote: AgentCase): QuoteCase {
+  return {
+    id: quote.id,
+    reference: quote.reference ?? quote.id.slice(0, 8).toUpperCase(),
+    clientId: quote.client.id,
+    businessName: quote.cafeName,
+    input: quote.input,
+    result: {
+      decision: "REFER",
+      price: quote.price,
+      factors: quote.factors,
+      referReasons: quote.referReasons,
+    },
+    status: quote.status,
+    // Every case here was submitted for review, so this is always set.
+    createdAt: quote.reviewRequestedAt ?? quote.forwardedAt ?? "",
+    agentNote: quote.agentNote,
+    finalPrice: quote.underwriterPrice ?? null,
+    underwriterNote: quote.underwriterNote ?? null,
+    decidedAt: quote.reviewedAt ?? null,
+  };
+}
+
+/** Cases agents have forwarded: waiting for a decision, and decided. */
 export async function listCases(): Promise<QuoteCase[]> {
-  return [...cases().values()].filter(
-    (quote) => quote.status === "REFERRED" || quote.decidedAt !== null,
-  );
+  await requireUnderwriter();
+  return (await listUnderwriterReferrals()).map(toQuoteCase);
 }
 
 export async function getCase(id: string): Promise<QuoteCase | null> {
-  return cases().get(id) ?? null;
+  return (await listCases()).find((quote) => quote.id === id) ?? null;
+}
+
+/** Customer requests an agent has not forwarded yet, and who can take them. */
+export async function listRequests() {
+  await requireUnderwriter();
+  const [requests, agents] = await Promise.all([
+    listAgentIntake(),
+    listAgents(),
+  ]);
+  return { requests, agents };
+}
+
+export function toReviewDecision(decision: Decision): ReviewDecision {
+  switch (decision.type) {
+    case "APPROVE":
+      // The customer sees a note with every decision, and Accept doesn't ask for one.
+      return {
+        action: "APPROVED",
+        note: "Your cover is approved at the price we showed you.",
+      };
+    case "COUNTER_OFFER":
+      return {
+        action: "COUNTER_OFFERED",
+        price: decision.price,
+        note: decision.note,
+      };
+    case "DECLINE":
+      return { action: "DECLINED", note: decision.note };
+  }
 }
 
 export async function saveDecision(
   id: string,
   decision: Decision,
-): Promise<QuoteCase> {
-  const quote = cases().get(id);
+): Promise<void> {
+  const admin = await currentAdmin();
+  if (!admin) {
+    throw new DecisionError("Your session expired. Sign in again to decide.");
+  }
+  const quote = await getCase(id);
   if (!quote) throw new DecisionError("This case could not be found.");
-  const updated = applyDecision(quote, decision);
-  cases().set(id, updated);
-  return updated;
+
+  // Checks the rules. The repository then saves only if the case is still waiting.
+  applyDecision(quote, decision);
+  const saved = await recordDecision(admin.id, id, toReviewDecision(decision));
+  if (saved === null || saved === "conflict") {
+    throw new DecisionError("This case is no longer waiting for a decision.");
+  }
 }

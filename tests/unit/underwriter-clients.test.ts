@@ -18,7 +18,9 @@ const makeCase = (
   createdAt: string,
 ): QuoteCase => ({
   id,
+  reference: id,
   clientId,
+  agentNote: null,
   businessName,
   input,
   result: priceQuote(input),

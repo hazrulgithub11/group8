@@ -30,15 +30,14 @@ change.
   - `services/quoteService.ts` — HTTP client for the existing customer screens.
   - `/quote/new` — validated questionnaire, Get quote → createQuote → detail.
   - Theme tokens and Figtree; Home hub with Start questionnaire + Your quotes list.
-  - `services/quoteService.ts` — in-memory create/get/list/buy, one seed per status (screens call only this file).
   - `/quote/new` — multi-step café questionnaire (A–E) before Get quote; engine fields + declaration validated; createQuote → detail.
   - `/quote/[id]` — status branches, StatusChip, PriceCard, ConfirmSheet, factors, buy toast.
   - Vitest + Testing Library: form blocks empty submit; status actions; buy → BOUGHT.
-- **Member 4 — Underwriter screens (U1, U2), on mock data**
-  - `app/underwriter/` — staff dashboard with a sidebar: figures, charts that filter the case table, decided cases, clients, and a case page with the decision form. Follows the agent workspace layout: navy sidebar, list on the left, open case on the right. Each case has a live chat with the agent (in-memory, checked every 2 seconds, no sign-in yet); `/agent-chat/[id]` stands in for the agent's side.
+- **Member 4 — Underwriter screens (U1, U2), on the database**
+  - `app/underwriter/` — staff dashboard with a sidebar: figures, charts that filter the case table, decided cases, clients, and a case page with the decision form. Follows the agent workspace layout: navy sidebar, list on the left, open case on the right. Each case has a live chat with the agent (saved in `CaseMessage`, checked every 2 seconds), also shown in the agent workspace. Underwriters sign in at `/underwriter-login` and assign agents under New requests.
   - `features/underwriter/dashboard.ts` — filtering, sorting, and chart counts, tested in `tests/unit/underwriter-dashboard.test.ts`.
   - `services/decision.service.ts`, `schemas/decision.schema.ts` — decision rules and risk level, tested in `tests/unit/decision.service.test.ts`.
-  - `features/underwriter/data.ts` — the only data access for these screens; in-memory for now. Its header explains how to connect the quote repository.
+  - `features/underwriter/data.ts` — the only data access for these screens; it maps repository cases to `QuoteCase` and requires an underwriter session. Sample cafés come from `prisma/demo-cases.sql`.
 
 - **Member 2 — Customer quote persistence (A1, A4)**
   - PostgreSQL-backed create, list, detail, request-review, and purchase routes.

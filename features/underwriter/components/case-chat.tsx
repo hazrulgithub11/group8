@@ -27,7 +27,7 @@ const timeFormat = new Intl.DateTimeFormat("en-MY", {
 /** Live chat about one case. `role` is the person using this screen. */
 export function CaseChat({ caseId, role }: { caseId: string; role: ChatRole }) {
   const other = role === "AGENT" ? "underwriter" : "agent";
-  const url = `/api/case-chat/${encodeURIComponent(caseId)}`;
+  const url = `/api/case-chat/${encodeURIComponent(caseId)}?as=${role}`;
   const [messages, setMessages] = useState<ChatMessage[] | null>(null);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
@@ -63,7 +63,7 @@ export function CaseChat({ caseId, role }: { caseId: string; role: ChatRole }) {
 
   const count = messages?.length ?? 0;
   useEffect(() => {
-    log.current?.scrollTo({ top: log.current.scrollHeight });
+    if (log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [count]);
 
   async function send(event: React.FormEvent) {
@@ -75,7 +75,7 @@ export function CaseChat({ caseId, role }: { caseId: string; role: ChatRole }) {
       const response = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ from: role, text }),
+        body: JSON.stringify({ text }),
       });
       if (!response.ok) throw new Error("Chat message failed");
       const latest: ChatMessage[] = await response.json();

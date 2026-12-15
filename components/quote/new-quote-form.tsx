@@ -57,7 +57,7 @@ export function NewQuoteForm() {
     setSubmitting(true);
     setSubmitError(null);
     try {
-      const quote = await createQuote(draftToInput(draft));
+      const quote = await createQuote(draftToInput(draft), draft.businessName);
       router.push(`/quote/${quote.id}`);
     } catch {
       setSubmitError("Something went wrong creating your quote. Please try again.");

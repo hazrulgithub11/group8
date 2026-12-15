@@ -35,7 +35,7 @@ export function CaseReview({
       <header className="flex flex-wrap justify-between gap-4 border-b bg-panel/55 px-5 py-5 sm:px-6">
         <div className="min-w-0">
           <p className="font-mono text-xs tracking-wide text-muted-foreground">
-            #{quote.id}
+            #{quote.reference}
           </p>
           <h2
             id="case-title"
@@ -92,6 +92,15 @@ export function CaseReview({
             ))}
           </ul>
         </section>
+
+        {quote.agentNote ? (
+          <section className="rounded-lg border p-4">
+            <h3 className="text-sm font-semibold">Note from the agent</h3>
+            <p className="mt-2 text-sm break-words whitespace-pre-wrap">
+              {quote.agentNote}
+            </p>
+          </section>
+        ) : null}
 
         <section>
           <h3 className="text-sm font-semibold">Questionnaire</h3>

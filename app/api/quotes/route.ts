@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { currentAdmin } from "@/lib/admin-session";
 import { findPendingReferrals, findQuotes } from "@/repositories/quote.repository";
 import { quoteInputSchema } from "@/schemas/quote.schema";
@@ -5,7 +6,9 @@ import { saveQuote } from "@/services/quote.service";
 import { customerSession } from "./customer-session";
 import { json, readJsonBody } from "./response";
 
-const storableQuoteInput = quoteInputSchema.refine(
+const storableQuoteInput = quoteInputSchema.extend({
+  cafeName: z.string().trim().min(1).max(120).optional(),
+}).refine(
   ({ annualRevenue }) =>
     annualRevenue <= 999_999_999_999.99 && Number(annualRevenue.toFixed(2)) === annualRevenue,
   { path: ["annualRevenue"], message: "Enter a valid amount with at most two decimal places." },
@@ -32,6 +35,7 @@ export async function POST(request: Request) {
     return json({ error: "Check your quote details.", issues }, 400);
   }
 
+  const { cafeName, ...input } = result.data;
   const session = await customerSession();
-  return json(await saveQuote(session.email ?? session.start(), result.data), 201);
+  return json(await saveQuote(session.email ?? session.start(), input, cafeName), 201);
 }
