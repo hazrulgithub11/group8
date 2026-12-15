@@ -68,6 +68,8 @@ model Quote {
   counterOfferPrice Decimal?        @db.Decimal(14, 2)
   reviewedAt        DateTime?       @db.Timestamptz(3)
   purchase          Purchase?
+  aiSummary         Json?
+  aiSummaryAt       DateTime?       @db.Timestamptz(3)
   createdAt         DateTime        @default(now()) @db.Timestamptz(3)
 
   @@index([customerId, createdAt])

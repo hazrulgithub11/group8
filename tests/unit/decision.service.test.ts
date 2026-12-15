@@ -27,6 +27,8 @@ const referred: QuoteCase = {
   finalPrice: null,
   underwriterNote: null,
   decidedAt: null,
+  aiSummary: null,
+  aiSummaryAt: null,
 };
 const now = new Date("2026-12-15T03:00:00.000Z");
 

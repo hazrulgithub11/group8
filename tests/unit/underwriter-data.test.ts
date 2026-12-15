@@ -8,12 +8,20 @@ const repo = vi.hoisted(() => ({
   listUnderwriterCases: vi.fn(),
   findQuoteByReference: vi.fn(),
   recordDecision: vi.fn(),
+  saveAiSummary: vi.fn(),
 }));
 vi.mock("@/repositories/quote.repository", () => repo);
+
+const summary = vi.hoisted(() => ({
+  summarizeForUnderwriter: vi.fn(),
+  SummaryUnavailableError: class extends Error {},
+}));
+vi.mock("@/services/underwriter-summary.service", () => summary);
 
 import {
   APPROVAL_NOTE,
   DEMO_UNDERWRITER_EMAIL,
+  generateCaseSummary,
   getCase,
   listCases,
   saveDecision,
@@ -27,6 +35,18 @@ const decimal = (n: number) => ({
   toString: () => String(n),
 });
 const requested = new Date("2026-12-14T02:00:00Z");
+const brief = {
+  headline: "Wooden café with a fryer",
+  businessSummary: "Small café in a wooden building.",
+  riskFlags: [
+    { factor: "Fryer in wood", detail: "Fire risk", severity: "HIGH" },
+  ],
+  mitigations: [],
+  customerRequests: [],
+  openQuestions: ["Is there a suppression system?"],
+  suggestedAction: "NEEDS_MORE_INFO",
+  suggestedActionReason: "Ask about fire safety first.",
+};
 
 function row(overrides: Record<string, unknown> = {}): QuoteRecord {
   return {
@@ -54,12 +74,15 @@ function row(overrides: Record<string, unknown> = {}): QuoteRecord {
     reviewedAt: null,
     createdAt: new Date("2026-12-14T01:59:00Z"),
     purchase: null,
+    aiSummary: null,
+    aiSummaryAt: null,
     ...overrides,
   } as unknown as QuoteRecord;
 }
 
 beforeEach(() => {
   Object.values(repo).forEach((fn) => fn.mockReset());
+  summary.summarizeForUnderwriter.mockReset();
   repo.findOrCreateUser.mockResolvedValue({ id: "uw-1" });
   repo.recordDecision.mockImplementation(async (_id, data) =>
     row({ ...data, reviewDecision: data.status }),
@@ -91,7 +114,20 @@ describe("toQuoteCase", () => {
       finalPrice: null,
       underwriterNote: null,
       decidedAt: null,
+      aiSummary: null,
+      aiSummaryAt: null,
     });
+  });
+
+  it("maps a stored AI brief and drops one that no longer fits the schema", () => {
+    const at = new Date("2026-12-15T04:00:00Z");
+    expect(
+      toQuoteCase(row({ aiSummary: brief, aiSummaryAt: at })),
+    ).toMatchObject({ aiSummary: brief, aiSummaryAt: at.toISOString() });
+    expect(
+      toQuoteCase(row({ aiSummary: { headline: 1 }, aiSummaryAt: at }))
+        .aiSummary,
+    ).toBeNull();
   });
 
   it("uses the quoted price for approvals and hides the stored approval note", () => {
@@ -239,5 +275,40 @@ describe("saveDecision", () => {
     await expect(saveDecision("Q-1106", { type: "APPROVE" })).rejects.toThrow(
       /no longer waiting/,
     );
+  });
+});
+
+describe("generateCaseSummary", () => {
+  it("asks Haiku about the case and saves the brief", async () => {
+    repo.findQuoteByReference.mockResolvedValue(row());
+    summary.summarizeForUnderwriter.mockResolvedValue(brief);
+    repo.saveAiSummary.mockImplementation(async () =>
+      row({ aiSummary: brief, aiSummaryAt: new Date() }),
+    );
+    const saved = await generateCaseSummary("Q-1106");
+    expect(summary.summarizeForUnderwriter).toHaveBeenCalledWith(
+      expect.objectContaining({
+        cafeName: "Kopi Corner",
+        conversation: [],
+        priceResult: expect.objectContaining({ decision: "REFER" }),
+      }),
+    );
+    expect(repo.saveAiSummary).toHaveBeenCalledWith("uuid-1", brief);
+    expect(saved.aiSummary).toEqual(brief);
+  });
+
+  it("refuses unknown and auto-quoted cases without calling Haiku", async () => {
+    repo.findQuoteByReference.mockResolvedValueOnce(null);
+    await expect(generateCaseSummary("Q-9")).rejects.toBeInstanceOf(
+      DecisionError,
+    );
+    repo.findQuoteByReference.mockResolvedValueOnce(
+      row({ pricingDecision: "AUTO_QUOTE" }),
+    );
+    await expect(generateCaseSummary("Q-1104")).rejects.toThrow(
+      /could not be found/,
+    );
+    await expect(generateCaseSummary("bad")).rejects.toThrow();
+    expect(summary.summarizeForUnderwriter).not.toHaveBeenCalled();
   });
 });

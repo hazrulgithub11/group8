@@ -1,3 +1,4 @@
+import type { UnderwriterBrief } from "@/schemas/underwriter-summary.schema";
 import type { PriceResult, QuoteInput, QuoteStatus } from "@/types/quote";
 
 /**
@@ -17,6 +18,9 @@ export type QuoteCase = {
   /** Reason or note shown to the customer. Null when none was given. */
   underwriterNote: string | null;
   decidedAt: string | null;
+  /** Claude Haiku brief for the underwriter. Null until one is generated. */
+  aiSummary: UnderwriterBrief | null;
+  aiSummaryAt: string | null;
 };
 
 export type RiskLevel = "MEDIUM" | "HIGH";

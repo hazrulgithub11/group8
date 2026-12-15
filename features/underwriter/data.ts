@@ -4,8 +4,10 @@ import type { QuoteCase } from "@/features/underwriter/types";
 import * as quotes from "@/repositories/quote.repository";
 import type { QuoteRecord } from "@/repositories/quote.repository";
 import type { Decision } from "@/schemas/decision.schema";
+import { underwriterBriefSchema } from "@/schemas/underwriter-summary.schema";
 import { applyDecision, DecisionError } from "@/services/decision.service";
 import { parseReference, toReference } from "@/services/quote.server";
+import { summarizeForUnderwriter } from "@/services/underwriter-summary.service";
 import type { PriceFactor } from "@/types/quote";
 
 /**
@@ -17,6 +19,13 @@ export const DEMO_UNDERWRITER_EMAIL = "underwriter@example.test";
 
 /** The database requires a note on every review; approvals have none on screen. */
 export const APPROVAL_NOTE = "Approved at the quoted price.";
+
+/** Reads a stored brief, ignoring one that no longer matches the schema. */
+function parseStoredSummary(value: unknown) {
+  if (value === null || value === undefined) return null;
+  const parsed = underwriterBriefSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
 
 /** Maps a quote row to the case shape the underwriter screens use. */
 export function toQuoteCase(row: QuoteRecord): QuoteCase {
@@ -53,6 +62,8 @@ export function toQuoteCase(row: QuoteRecord): QuoteCase {
         ? null
         : row.reviewNote,
     decidedAt: row.reviewedAt ? row.reviewedAt.toISOString() : null,
+    aiSummary: parseStoredSummary(row.aiSummary),
+    aiSummaryAt: row.aiSummaryAt ? row.aiSummaryAt.toISOString() : null,
   };
 }
 
@@ -109,4 +120,26 @@ export async function saveDecision(
     throw new DecisionError("This case is no longer waiting for a decision.");
   }
   return toQuoteCase(saved);
+}
+
+/**
+ * Asks Claude Haiku for a brief on a referred case and saves it. There is no
+ * customer chat yet, so the brief is built from the answers and the pricing
+ * result; pass a conversation here once the chat exists.
+ */
+export async function generateCaseSummary(id: string): Promise<QuoteCase> {
+  const reference = parseReference(id);
+  const row =
+    reference === null ? null : await quotes.findQuoteByReference(reference);
+  if (!row || row.pricingDecision !== "REFER") {
+    throw new DecisionError("This case could not be found.");
+  }
+  const current = toQuoteCase(row);
+  const brief = await summarizeForUnderwriter({
+    cafeName: current.businessName,
+    input: current.input,
+    priceResult: current.result,
+    conversation: [],
+  });
+  return toQuoteCase(await quotes.saveAiSummary(row.id, brief));
 }

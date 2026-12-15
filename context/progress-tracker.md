@@ -48,6 +48,12 @@ change.
   - `services/decision.service.ts`, `schemas/decision.schema.ts` — decision rules and risk level, tested in `tests/unit/decision.service.test.ts`.
   - `features/underwriter/data.ts` — the only data access for these screens; in-memory until the quote repository is ready.
 
+- **Member 1 — AI summary on the underwriter case page**
+  - `features/underwriter/components/ai-summary-panel.tsx` — Generate / Refresh button and the Claude Haiku brief (risk flags, safety measures, open questions, suggested action). Advice only; the underwriter still decides.
+  - `features/underwriter/data.ts` `generateCaseSummary` + `actions.ts` `summarizeCase` — builds the brief from the answers and pricing result (no customer chat yet) and saves it in `Quote.aiSummary` / `aiSummaryAt` (migration `20261215050000_quote_ai_summary`).
+  - Needs `ANTHROPIC_API_KEY` in `.env`; without it the panel shows a clear message instead of failing.
+  - Tests: `tests/unit/underwriter-data.test.ts`, `tests/unit/underwriter-actions.test.ts`.
+
 ## In Progress
 
 - Member 2: Prisma quote table, repository, API routes (A1, A3, A4).

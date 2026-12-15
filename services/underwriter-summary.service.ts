@@ -17,7 +17,7 @@ const SYSTEM_PROMPT = `You prepare handoff briefs for a café insurance underwri
 
 The pricing engine has already referred this case to a human underwriter. You receive the
 questionnaire answers, the engine's result (price, factors and refer reasons), and the chat
-between the customer and the quote assistant.
+between the customer and the quote assistant, when there is one.
 
 Write a brief the underwriter can act on in under a minute:
 - Base every statement on the answers, the engine result or the chat. Never invent facts.
@@ -70,12 +70,14 @@ export function buildSummaryPrompt(args: {
   const reasons = priceResult.referReasons.length
     ? priceResult.referReasons.map((r) => `- ${r}`).join("\n")
     : "- None";
-  const chat = conversation
-    .map(
-      (turn) =>
-        `[${turn.role === "customer" ? "Customer" : "Assistant"}] ${turn.text}`,
-    )
-    .join("\n");
+  const chat = conversation.length
+    ? conversation
+        .map(
+          (turn) =>
+            `[${turn.role === "customer" ? "Customer" : "Assistant"}] ${turn.text}`,
+        )
+        .join("\n")
+    : "(No chat with the customer yet. Base the brief on the answers and the engine result.)";
 
   return `Café: ${cafeName ?? "Not given"}
 

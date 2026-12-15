@@ -129,3 +129,15 @@ export async function recordDecision(
     ...quoteWithPurchase,
   });
 }
+
+/** Stores the AI brief for a case, replacing any earlier one. */
+export async function saveAiSummary(
+  quoteId: string,
+  summary: Prisma.InputJsonObject,
+): Promise<QuoteRecord> {
+  return db.quote.update({
+    where: { id: quoteId },
+    data: { aiSummary: summary, aiSummaryAt: new Date() },
+    ...quoteWithPurchase,
+  });
+}
