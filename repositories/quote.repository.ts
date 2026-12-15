@@ -4,9 +4,15 @@ import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { customer } from "@/lib/quote-data";
-import type { PriceResult, QuoteInput, ReviewDecision, SavedQuote, StaffCase } from "@/types/quote";
+import type { AgentCase, PriceResult, QuoteInput, ReviewDecision, SavedQuote, StaffCase } from "@/types/quote";
 
 type StoredQuote = Prisma.QuoteGetPayload<{ include: { purchase: true } }>;
+const agentCaseInclude = {
+  purchase: true,
+  customer: { select: { id: true, email: true } },
+} satisfies Prisma.QuoteInclude;
+
+type StoredAgentCase = Prisma.QuoteGetPayload<{ include: typeof agentCaseInclude }>;
 
 const factorList = z.array(z.object({ label: z.string(), amount: z.number() }));
 const dateFormat = new Intl.DateTimeFormat("en-GB", {
@@ -49,6 +55,16 @@ function toStaffCase(quote: StoredQuote): StaffCase {
     assignedAgentId: quote.assignedAgentId,
     agentAssignedAt: quote.agentAssignedAt?.toISOString() ?? null,
     agentNote: quote.agentNote,
+  };
+}
+
+function toAgentCase(quote: StoredAgentCase): AgentCase {
+  return {
+    ...toStaffCase(quote),
+    client: {
+      id: quote.customer.id,
+      email: quote.customer.email.endsWith("@quote.invalid") ? undefined : quote.customer.email,
+    },
   };
 }
 
@@ -142,21 +158,21 @@ export async function assignReferral(id: string, agentId: string) {
   });
 }
 
-export async function listAssignedReferrals(agentId: string) {
+export async function listAssignedReferrals(agentId: string, outgoing = false) {
   const quotes = await db.quote.findMany({
-    where: { ...waitingForAgent, assignedAgentId: agentId },
-    orderBy: [{ agentAssignedAt: "asc" }, { id: "asc" }],
-    include: { purchase: true },
+    where: { ...(outgoing ? underwriterReferral : waitingForAgent), assignedAgentId: agentId },
+    orderBy: outgoing ? [{ forwardedAt: "desc" }, { id: "desc" }] : [{ agentAssignedAt: "asc" }, { id: "asc" }],
+    include: agentCaseInclude,
   });
-  return quotes.map(toStaffCase);
+  return quotes.map(toAgentCase);
 }
 
 export async function findAssignedReferral(agentId: string, id: string) {
   const quote = await db.quote.findFirst({
     where: { ...submittedReferral, id, assignedAgentId: agentId },
-    include: { purchase: true },
+    include: agentCaseInclude,
   });
-  return quote && toStaffCase(quote);
+  return quote && toAgentCase(quote);
 }
 
 export async function forwardReferral(agentId: string, id: string, note: string) {
@@ -168,10 +184,10 @@ export async function forwardReferral(agentId: string, id: string, note: string)
     });
     const quote = await transaction.quote.findFirst({
       where: assigned,
-      include: { purchase: true },
+      include: agentCaseInclude,
     });
     if (!quote) return null;
-    return updated.count ? toStaffCase(quote) : "conflict";
+    return updated.count ? toAgentCase(quote) : "conflict";
   });
 }
 

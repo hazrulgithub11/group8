@@ -37,6 +37,8 @@ For the local demo, run the optional seed to create the `underwriter@example.tes
 
 The same seed creates `agent@example.test`. Set `AGENT_EMAIL=agent@example.test` and a strong `AGENT_PASSWORD` of at least 16 characters in `.env` to enable the local agent login. Admins assign cases from intake. The assigned agent forwards them with a note before an underwriter can decide.
 
+Open `/agent` to sign in to the dashboard. Assigned cases and Incoming show pending referrals, Clients groups the agent's cases by customer, and Outgoing shows cases already forwarded and their handoff notes.
+
 ## Scripts
 
 - `npm run dev` — local development

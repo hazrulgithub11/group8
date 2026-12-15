@@ -60,6 +60,10 @@ export type StaffCase = SavedQuote & {
   agentNote: string | null;
 };
 
+export type AgentCase = StaffCase & {
+  client: { id: string; email?: string };
+};
+
 export type ReviewDecision =
   | { action: "APPROVED" | "DECLINED"; note: string }
   | { action: "COUNTER_OFFERED"; note: string; price: number };

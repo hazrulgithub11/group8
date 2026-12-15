@@ -39,10 +39,11 @@ Example questionnaire body:
 | `GET /api/agent/users` | Admin | Lists agent IDs and emails for case assignment. |
 | `POST /api/quotes/{id}/assignment` | Admin | Assigns or reassigns a submitted referral with `{"agentId":"<UUID>"}`. Sending the same agent ID again keeps the original assignment time. |
 | `GET /api/agent/cases` | Agent | Lists the signed-in agent's pending assignments. |
+| `GET /api/agent/cases?view=outgoing` | Agent | Lists the signed-in agent's forwarded assignments, newest handoff first. |
 | `GET /api/agent/cases/{id}` | Assigned agent | Reads the case, questionnaire, estimate, and referral reasons. It remains accessible to that agent after forwarding. |
 | `POST /api/agent/cases/{id}/forward` | Assigned agent | Sends the case to underwriting with `{"note":"Fryer protection confirmed."}`. The note is required and visible to staff. |
 
-Staff records include `assignedAgentId`, `agentAssignedAt`, `agentNote`, and `forwardedAt` where applicable. Customers can see when their case was forwarded. The internal agent note stays within the staff endpoints. A wrong role returns 403. An agent accessing another agent's case gets 404. Reassigning or forwarding a case after handoff returns 409.
+Staff records include `assignedAgentId`, `agentAssignedAt`, `agentNote`, and `forwardedAt` where applicable. Agent case responses include a `client` object with an ID and an email when the customer has one. Guest placeholder addresses are omitted. Customers can see when their case was forwarded. The internal agent note stays within the staff endpoints. A wrong role returns 403. An agent accessing another agent's case gets 404. Reassigning or forwarding a case after handoff returns 409.
 
 ## Underwriter
 

@@ -40,6 +40,7 @@ change.
   - Admins can assign submitted referrals to an agent before handoff.
   - Agents can read their assigned cases and forward them with an internal note.
   - The underwriter queue and decisions require a forwarded referral.
+  - The agent dashboard at `/agent` shows assigned cases, clients, incoming requests, and saved outgoing handoffs.
 
 ## In Progress
 
