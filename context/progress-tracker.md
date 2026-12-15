@@ -20,11 +20,17 @@ change.
   - `services/pricing.service.ts` — `priceQuote`, `calculateFactors`, `getReferReasons`, `shouldRefer`, and `getPriceBreakdown` for the B2 "Why this price?" view.
   - `tests/unit/` — Vitest tests for every factor, limit, refer rule, and input check (`npm test`).
 
+- **Member 4 — Underwriter screens (U1, U2), on mock data**
+  - `app/underwriter/` — case list (waiting and decided) and case page with answers, refer reasons, price breakdown, and decision form.
+  - `services/decision.service.ts`, `schemas/decision.schema.ts` — decision rules (only `REFERRED` cases; decline needs a reason; counter-offer needs a note and a different price) and risk level.
+  - `features/underwriter/data.ts` — the only data access for these screens; in-memory until the quote repository is ready.
+  - `tests/unit/decision.service.test.ts` — tests for the rules, input checks, and risk level.
+
 ## In Progress
 
 - Member 2: Prisma quote table, repository, API routes (A1, A3, A4).
 - Member 3: customer screens (C1, C2, A2).
-- Member 4: underwriter screens, context files, README (U1, U2).
+- Member 4: connect underwriter screens to the quote repository; context files, README.
 
 ## Next Up
 
@@ -34,6 +40,8 @@ change.
 
 - Pricing numbers are team placeholders; confirm them and record them in `context/project-overview.md` (Member 4).
 - Premium cover (B3) is 1.5 times Basic; decide whether that multiplier lives in `config/pricing.ts` when B3 is built.
+- Confirm the saved quote shape (`QuoteCase` in `features/underwriter/types.ts`), including `businessName`, which is not in `QuoteInput`.
+- Confirm the risk level rule: one refer reason is Medium, two or more is High.
 
 ## Architecture Decisions
 

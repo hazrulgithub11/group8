@@ -1,0 +1,67 @@
+/* Palette for the underwriter screens only. Remaps the shared tokens, so the
+   shared components pick it up without being changed. */
+.underwriter {
+  --background: #eef2f3;
+  --foreground: #12262b;
+  --card: #ffffff;
+  --card-foreground: #12262b;
+  --primary: #0b5563;
+  --primary-foreground: #ffffff;
+  --secondary: #e2e9eb;
+  --secondary-foreground: #12262b;
+  --muted: #e2e9eb;
+  --muted-foreground: #52666c;
+  --accent: #f4f8f8;
+  --accent-foreground: #12262b;
+  --destructive: #b3261e;
+  --border: #cfdadd;
+  --input: #a9bbc0;
+  --ring: #0b5563;
+  --risk: #8a5100;
+  --risk-fill: #e2a336;
+  --risk-soft: #fdf3e0;
+  --approve: #1c6e49;
+}
+
+@media (prefers-color-scheme: dark) {
+  .underwriter {
+    --background: #0d1a1e;
+    --foreground: #e8f0f1;
+    --card: #15262b;
+    --card-foreground: #e8f0f1;
+    --primary: #74c4d1;
+    --primary-foreground: #08222a;
+    --secondary: #20353b;
+    --secondary-foreground: #e8f0f1;
+    --muted: #20353b;
+    --muted-foreground: #9fb3b8;
+    --accent: #1b2f35;
+    --accent-foreground: #e8f0f1;
+    --destructive: #ff8f85;
+    --border: #2a4148;
+    --input: #4a666e;
+    --ring: #74c4d1;
+    --risk: #f0b95a;
+    --risk-fill: #d4952b;
+    --risk-soft: #33291a;
+    --approve: #74cfa1;
+  }
+}
+
+/* The price chart builds up once, left to right, when a case opens. */
+@keyframes price-step {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.price-step {
+  transform-origin: left;
+  animation: price-step 320ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .price-step {
+    animation: none;
+  }
+}
