@@ -7,20 +7,26 @@ export function RiskLabel({ level }: { level: RiskLevel }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-2 text-sm font-medium whitespace-nowrap",
-        high ? "text-destructive" : "text-(--risk)",
+        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-foreground",
+        high ? "bg-promo-blush" : "bg-brand-soft",
       )}
     >
-      <span className="flex items-end gap-0.5" aria-hidden="true">
-        <span className="h-2 w-1 rounded-[1px] bg-current" />
+      <span
+        className={cn(
+          "flex items-end gap-0.5",
+          high ? "text-destructive" : "text-brand",
+        )}
+        aria-hidden="true"
+      >
+        <span className="h-1.5 w-1 rounded-full bg-current" />
         <span
           className={cn(
-            "h-3.5 w-1 rounded-[1px] bg-current",
+            "h-3 w-1 rounded-full bg-current",
             !high && "opacity-25",
           )}
         />
       </span>
-      {high ? "High" : "Medium"}
+      {high ? "High risk" : "Medium risk"}
     </span>
   );
 }

@@ -22,18 +22,18 @@ export function PriceSteps({ result }: { result: PriceResult }) {
             className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1.5 sm:grid-cols-[13rem_1fr_5.5rem]"
           >
             <span className="text-sm">{step.label}</span>
-            <span className="text-right text-sm font-medium tabular-nums sm:order-last">
+            <span className="text-right text-sm font-semibold tabular-nums sm:order-last">
               {step.kind === "FACTOR" && step.amount >= 0 ? "+ " : ""}
               {formatMoney(step.amount)}
             </span>
             <span
               aria-hidden="true"
-              className="relative col-span-2 h-5 overflow-hidden rounded-sm bg-muted sm:col-span-1"
+              className="relative col-span-2 h-5 overflow-hidden rounded-full bg-panel sm:col-span-1"
             >
               <span
                 className={cn(
                   "price-step absolute inset-y-0",
-                  step.kind === "BASE" ? "bg-primary" : "bg-(--risk-fill)",
+                  step.kind === "BASE" ? "bg-brand" : "bg-aqua",
                 )}
                 style={{
                   left: percent(Math.min(step.start, step.start + step.amount)),
@@ -46,8 +46,8 @@ export function PriceSteps({ result }: { result: PriceResult }) {
         ))}
       </ol>
       <div className="mt-4 flex items-baseline justify-between gap-4 border-t pt-4">
-        <span className="font-medium">Suggested yearly price</span>
-        <span className="text-2xl font-semibold tracking-tight whitespace-nowrap tabular-nums">
+        <span className="font-semibold">Suggested yearly price</span>
+        <span className="text-[1.75rem] leading-none font-bold tracking-tight whitespace-nowrap tabular-nums">
           {formatMoney(total)}
         </span>
       </div>

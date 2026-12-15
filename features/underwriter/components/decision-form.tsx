@@ -1,9 +1,9 @@
 "use client";
 
+import { Ban, Check, HandCoins, type LucideIcon } from "lucide-react";
 import { useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { decideCase } from "@/features/underwriter/actions";
 import { formatMoney } from "@/features/underwriter/format";
@@ -12,19 +12,29 @@ import { decisionSchema, type Decision } from "@/schemas/decision.schema";
 
 type Choice = Decision["type"];
 
-const CHOICES: { type: Choice; label: string; hint: string }[] = [
+const CHOICES: {
+  type: Choice;
+  label: string;
+  hint: string;
+  icon: LucideIcon;
+}[] = [
   {
     type: "APPROVE",
     label: "Accept",
     hint: "Offer cover at the suggested price",
+    icon: Check,
   },
   {
     type: "COUNTER_OFFER",
     label: "Counter-offer",
     hint: "Offer cover at a different price",
+    icon: HandCoins,
   },
-  { type: "DECLINE", label: "Decline", hint: "Do not offer cover" },
+  { type: "DECLINE", label: "Decline", hint: "Do not offer cover", icon: Ban },
 ];
+
+/** One-tap increases on the suggested price. */
+const INCREASES = [10, 20, 30];
 
 function comparePrice(price: number, suggested: number): string {
   const change = price - suggested;
@@ -89,18 +99,18 @@ export function DecisionForm({
   return (
     <form onSubmit={submit} noValidate className="space-y-5">
       <fieldset disabled={pending}>
-        <legend className="text-lg font-semibold tracking-tight">
+        <legend className="text-xl font-bold tracking-tight">
           Your decision
         </legend>
         <div className="mt-3 space-y-2">
-          {CHOICES.map(({ type, label, hint }) => (
+          {CHOICES.map(({ type, label, hint, icon: Icon }) => (
             <label
               key={type}
               className={cn(
-                "flex cursor-pointer gap-3 rounded-md border px-3 py-2.5 has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50",
+                "relative flex cursor-pointer items-center gap-3 rounded-[1.1rem] p-3 transition has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50",
                 choice === type
-                  ? "border-primary bg-accent"
-                  : "hover:bg-accent",
+                  ? "bg-brand text-white"
+                  : "bg-background hover:bg-panel",
               )}
             >
               <input
@@ -112,11 +122,22 @@ export function DecisionForm({
                   setChoice(type);
                   setError(null);
                 }}
-                className="mt-1 size-4 shrink-0 accent-primary outline-none"
+                className="sr-only"
               />
+              <span
+                aria-hidden="true"
+                className="grid size-10 shrink-0 place-items-center rounded-full bg-card text-brand"
+              >
+                <Icon className="size-5" />
+              </span>
               <span>
-                <span className="block font-medium">{label}</span>
-                <span className="block text-sm text-muted-foreground">
+                <span className="block font-semibold">{label}</span>
+                <span
+                  className={cn(
+                    "block text-sm",
+                    choice === type ? "text-white/80" : "text-muted-foreground",
+                  )}
+                >
                   {hint}
                 </span>
               </span>
@@ -126,24 +147,61 @@ export function DecisionForm({
       </fieldset>
 
       {choice === "COUNTER_OFFER" ? (
-        <div className="space-y-2">
+        <div className="rounded-[1.1rem] bg-panel p-4">
           <Label htmlFor="price">Your yearly price (RM)</Label>
-          <Input
-            id="price"
-            type="number"
-            inputMode="decimal"
-            min={1}
-            step="0.01"
-            value={price}
-            disabled={pending}
-            onChange={(event) => {
-              setPrice(event.target.value);
-              setError(null);
-            }}
-            aria-describedby="price-help"
-            className="tabular-nums"
-          />
-          <p id="price-help" className="text-sm text-muted-foreground">
+          <div className="mt-2 flex items-baseline gap-2 border-b-[1.5px] border-brand/30 pb-1 focus-within:border-brand">
+            <span
+              aria-hidden="true"
+              className="text-lg font-semibold text-muted-foreground"
+            >
+              RM
+            </span>
+            <input
+              id="price"
+              inputMode="decimal"
+              autoComplete="off"
+              placeholder="0"
+              value={price}
+              disabled={pending}
+              onChange={(event) => {
+                setPrice(
+                  event.target.value.replace(/[^\d.]/g, "").slice(0, 10),
+                );
+                setError(null);
+              }}
+              aria-describedby="price-help"
+              className="w-full min-w-0 bg-transparent text-[1.9rem] font-bold tabular-nums outline-none"
+            />
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {INCREASES.map((percent) => {
+              const value = String(
+                Math.round(suggestedPrice * (100 + percent)) / 100,
+              );
+              return (
+                <button
+                  key={percent}
+                  type="button"
+                  disabled={pending}
+                  aria-label={`Set price ${percent}% above suggested`}
+                  aria-pressed={price === value}
+                  onClick={() => {
+                    setPrice(value);
+                    setError(null);
+                  }}
+                  className={cn(
+                    "rounded-full px-3 py-1 text-sm font-semibold transition outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+                    price === value
+                      ? "bg-brand text-white"
+                      : "bg-card text-brand hover:bg-brand-soft",
+                  )}
+                >
+                  +{percent}%
+                </button>
+              );
+            })}
+          </div>
+          <p id="price-help" className="mt-3 text-sm text-muted-foreground">
             {validOffer
               ? comparePrice(offered, suggestedPrice)
               : `Suggested price is ${formatMoney(suggestedPrice)}`}
@@ -169,7 +227,7 @@ export function DecisionForm({
               setError(null);
             }}
             aria-describedby="note-help"
-            className="w-full resize-y rounded-md border border-input bg-transparent px-3 py-2 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50 md:text-sm"
+            className="w-full resize-y rounded-[1.1rem] border border-transparent bg-background px-4 py-3 text-base outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50 md:text-sm"
           />
           <p id="note-help" className="text-sm text-muted-foreground">
             The customer will see this.
@@ -190,9 +248,9 @@ export function DecisionForm({
             size="lg"
             disabled={pending}
             className={cn(
-              "w-full",
+              "h-12 w-full rounded-full text-base font-semibold",
               choice === "DECLINE" &&
-                "bg-destructive text-card hover:bg-destructive/90",
+                "bg-destructive text-white hover:bg-destructive/90",
             )}
           >
             {pending ? "Saving…" : submitLabel[choice]}
