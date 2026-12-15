@@ -7,28 +7,40 @@
 
 ## Theme
 
-[Describe the overall visual language — e.g. Dark only.
-No light mode. The design language is a dark technical
-workspace — near-black backgrounds, layered surfaces,
-and vivid accent colors for interactive elements.]
+Light only. A friendly, mobile-first look: a deep indigo hero header
+with soft violet/plum glows, white rounded cards that overlap the hero,
+solid royal-blue round buttons, pastel stickers and badges that tilt
+slightly, on an off-white page. Responsive: a single column on mobile
+(with a floating price bar), and on desktop (`lg`) an asymmetric
+layout inside `max-w-6xl` — questionnaire on the left, a sticky tilted
+quote "ticket" on the right lifted higher into the hero.
 
 ## Colors
 
-[Define your color tokens as CSS custom properties.
-All components must use these tokens — no hardcoded
-hex values. These tokens apply to ALL surfaces including
-expressive landing sections and marketing pages.]
+All tokens live in `app/globals.css` and are exposed as Tailwind
+colors via `@theme inline`. No hardcoded hex values in components.
 
-| Role            | CSS Variable       | Value    |
-| --------------- | ------------------ | -------- |
-| Page background | `--bg-base`        | `#[hex]` |
-| Surface         | `--bg-surface`     | `#[hex]` |
-| Primary text    | `--text-primary`   | `#[hex]` |
-| Muted text      | `--text-muted`     | `#[hex]` |
-| Primary accent  | `--accent-primary` | `#[hex]` |
-| Border          | `--border-default` | `#[hex]` |
-| Error           | `--state-error`    | `#[hex]` |
-| Success         | `--state-success`  | `#[hex]` |
+| Role               | CSS Variable            | Tailwind     | Value     |
+| ------------------ | ----------------------- | ------------ | --------- |
+| Page background    | `--bg-base`             | `background` | `#f7f8fa` |
+| Surface            | `--bg-surface`          | `card`       | `#ffffff` |
+| Balance panel      | `--bg-panel`            | `panel`      | `#ebf3fe` |
+| Primary text       | `--text-primary`        | `foreground` | `#16172b` |
+| Muted text         | `--text-muted`          | `muted-foreground` | `#5e6072` |
+| Primary accent     | `--accent-primary`      | `brand` / `primary` | `#1410df` |
+| Accent soft (pill) | `--accent-primary-soft` | `brand-soft` | `#dfe6ff` |
+| Teal (gains)       | `--accent-teal`         | `teal`       | `#0fb3a0` |
+| Teal soft (pill)   | `--accent-teal-soft`    | `teal-soft`  | `#c9f6f4` |
+| Aqua (pocket icon) | `--accent-aqua`         | `aqua`       | `#2cd4d9` |
+| Hero base          | `--hero-deep`           | `hero-deep`  | `#0e0bc8` |
+| Hero glow left     | `--hero-violet`         | `hero-violet`| `#6f4ab9` |
+| Hero glow right    | `--hero-plum`           | `hero-plum`  | `#8a3d8b` |
+| Promo cyan         | `--promo-cyan`          | `promo-cyan` | `#b2fffb` |
+| Promo mint         | `--promo-mint`          | `promo-mint` | `#baf6d4` |
+| Promo blush        | `--promo-blush`         | `promo-blush`| `#fce6e6` |
+| Border             | `--border-default`      | `border`     | `#e6e8ef` |
+| Error              | `--state-error`         | `destructive`| `#dc2626` |
+| Success            | `--state-success`       | `success`    | `#0fb3a0` |
 
 ## Typography
 
@@ -39,9 +51,11 @@ editorial or monumental scale — not a different font.]
 
 | Role                      | Font              | Variable        |
 | ------------------------- | ----------------- | --------------- |
-| UI text / body            | [e.g. Geist Sans] | `--font-sans`   |
-| Code / mono               | [e.g. Geist Mono] | `--font-mono`   |
-| Display / expressive type | [same or distinct] | `--font-display` |
+| UI text / body            | Figtree           | `--font-sans`   |
+| Code / mono               | Geist Mono        | `--font-mono`   |
+| Display / expressive type | Figtree           | `--font-display` |
+
+Money amounts use `tabular-nums`; the hero balance is `text-[2rem] font-bold`.
 
 **Type scale registers** (applies when using the `awwards-design` skill):
 
@@ -57,15 +71,18 @@ editorial or monumental scale — not a different font.]
 
 | Context           | Class            |
 | ----------------- | ---------------- |
-| Inline / small UI | `rounded-[size]` |
-| Cards / panels    | `rounded-[size]` |
-| Modals / overlays | `rounded-[size]` |
+| Inline / small UI | `rounded-md` (rate pills), `rounded-full` (buttons, avatars) |
+| Cards / panels    | `rounded-[1.1rem]`–`rounded-[1.25rem]` |
+| Modals / overlays | `rounded-[2rem]` (also the desktop app frame) |
 
 ## Component Library
 
-[e.g. shadcn/ui on top of Tailwind. Components live
-in components/ui/. Use the CLI to add new components
-rather than writing from scratch.]
+shadcn/ui on top of Tailwind v4. Generic controls live in
+`components/ui/`. Customer quote screen pieces live in
+`components/quote/` (`quote-header`, `questionnaire`, `quote-ticket`,
+`quote-history`, `quote-builder`). Mock data lives in `lib/quote-data.ts`.
+Status badges use `statusMeta` tones: brand (quoted/new price), teal
+(approved/covered), blush (with underwriter), muted (declined).
 
 **Scope:** Component library is for UI controls — buttons, inputs,
 dialogs, dropdowns, modals, tables. It is **not** the system for
@@ -89,8 +106,9 @@ Still use tokens (colors, fonts, radius) from this file within those scenes.
 
 ## Icons
 
-[e.g. Lucide React. Stroke-based icons only. Sizes:
-h-4 w-4 for inline, h-5 w-5 for buttons.]
+Lucide React, stroke-based only. `size-4` inline, `size-5` small
+buttons, `size-6` inside round action buttons. Promo illustrations
+are composed from Lucide icons in `text-brand` at `strokeWidth={1.4}`.
 
 ## Skill Integration
 
