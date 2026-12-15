@@ -20,17 +20,16 @@ export const summaryRequestSchema = z.object({
   input: quoteInputSchema,
   conversation: z
     .array(conversationTurnSchema)
-    .min(1, "Send at least one message to summarize")
-    .max(100, "The conversation is too long to summarize"),
+    .max(100, "The conversation is too long to summarize")
+    .default([]),
 });
 
 export type ConversationTurn = z.infer<typeof conversationTurnSchema>;
 export type SummaryRequest = z.infer<typeof summaryRequestSchema>;
 
 /**
- * What Claude Haiku returns: a brief an underwriter can act on without
- * reading the whole chat. Kept free of min/max limits so it works with
- * structured outputs.
+ * The brief an underwriter can act on in under a minute, built by the
+ * rule-based summary service.
  */
 export const underwriterBriefSchema = z.object({
   headline: z

@@ -123,8 +123,8 @@ export async function saveDecision(
 }
 
 /**
- * Asks Claude Haiku for a brief on a referred case and saves it. There is no
- * customer chat yet, so the brief is built from the answers and the pricing
+ * Builds the rule-based brief for a referred case and saves it. There is no
+ * customer chat yet, so the brief comes from the answers and the pricing
  * result; pass a conversation here once the chat exists.
  */
 export async function generateCaseSummary(id: string): Promise<QuoteCase> {
@@ -135,7 +135,7 @@ export async function generateCaseSummary(id: string): Promise<QuoteCase> {
     throw new DecisionError("This case could not be found.");
   }
   const current = toQuoteCase(row);
-  const brief = await summarizeForUnderwriter({
+  const brief = summarizeForUnderwriter({
     cafeName: current.businessName,
     input: current.input,
     priceResult: current.result,

@@ -2,7 +2,7 @@ import { ArrowLeft, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { AiSummaryPanel } from "@/features/underwriter/components/ai-summary-panel";
+import { CaseSummaryPanel } from "@/features/underwriter/components/case-summary-panel";
 import { AnswerList } from "@/features/underwriter/components/answer-list";
 import { DecisionForm } from "@/features/underwriter/components/decision-form";
 import { DecisionOutcome } from "@/features/underwriter/components/decision-outcome";
@@ -96,7 +96,7 @@ export default async function UnderwriterCasePage({
               ))}
             </ul>
           </section>
-          <AiSummaryPanel
+          <CaseSummaryPanel
             caseId={quote.id}
             summary={quote.aiSummary}
             generatedAt={quote.aiSummaryAt}

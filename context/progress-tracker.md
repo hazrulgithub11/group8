@@ -24,11 +24,11 @@ change.
   - `services/quote.server.ts` — create (prices with the pricing engine, saves QUOTED or REFERRED), list, get by reference, buy (QUOTED, APPROVED or COUNTER_OFFERED, at the counter-offer price if any). No sign-in yet: acts as the demo customer `mia@example.test`.
   - API: `GET/POST /api/quotes`, `GET /api/quotes/[id]`, `POST /api/quotes/[id]/buy`.
   - `services/quoteService.ts` now calls the API, so the customer screens read and write PostgreSQL with no screen changes.
-- **Member 1 — Underwriter summary agent (Claude Haiku 5.5)**
-  - `services/underwriter-summary.service.ts` — `summarizeForUnderwriter` sends the answers, the pricing result and the customer chat to `claude-haiku-5-5` (structured output, low effort) and returns an `UnderwriterBrief`.
-  - `schemas/underwriter-summary.schema.ts` — request schema (answers + chat) and the brief schema (headline, risk flags, mitigations, open questions, suggested action).
-  - `app/api/underwriter-summary/route.ts` — `POST /api/underwriter-summary`; 400 on bad input, 409 for auto-quoted cases, 502/503 when Claude is unavailable.
-  - Needs `ANTHROPIC_API_KEY` in `.env`. Tests mock the Claude client.
+- **Member 1 — Underwriter summary (rule-based, no AI)**
+  - `services/underwriter-summary.service.ts` — `summarizeForUnderwriter` builds an `UnderwriterBrief` from fixed rules: risk flags from the answers (same limits as `config/pricing.ts`), open questions per risk, safety measures and requests from keywords in the customer's chat, and a suggested action. Replaced the earlier Claude Haiku version at the team's request (Haiku code is in commit e8da479).
+  - `schemas/underwriter-summary.schema.ts` — request schema (answers + optional chat) and the brief schema (headline, risk flags, mitigations, open questions, suggested action).
+  - `app/api/underwriter-summary/route.ts` — `POST /api/underwriter-summary`; 400 on bad input, 409 for auto-quoted cases.
+  - No API key or external service needed.
 - **Member 1 — Pricing engine (P1, P2, P3, B2)**
   - `types/quote.ts` — shared `QuoteInput`, `PriceResult`, `QuoteStatus` types from the requirements doc.
   - `config/pricing.ts` — starter pricing numbers (base RM 1,000, loadings, staff and revenue limits) in one place.
@@ -48,10 +48,9 @@ change.
   - `services/decision.service.ts`, `schemas/decision.schema.ts` — decision rules and risk level, tested in `tests/unit/decision.service.test.ts`.
   - `features/underwriter/data.ts` — the only data access for these screens; in-memory until the quote repository is ready.
 
-- **Member 1 — AI summary on the underwriter case page**
-  - `features/underwriter/components/ai-summary-panel.tsx` — Generate / Refresh button and the Claude Haiku brief (risk flags, safety measures, open questions, suggested action). Advice only; the underwriter still decides.
+- **Member 1 — Case summary on the underwriter case page**
+  - `features/underwriter/components/case-summary-panel.tsx` — Generate / Refresh button and the rule-based brief (risk flags, safety measures, open questions, suggested action). Advice only; the underwriter still decides.
   - `features/underwriter/data.ts` `generateCaseSummary` + `actions.ts` `summarizeCase` — builds the brief from the answers and pricing result (no customer chat yet) and saves it in `Quote.aiSummary` / `aiSummaryAt` (migration `20261215050000_quote_ai_summary`).
-  - Needs `ANTHROPIC_API_KEY` in `.env`; without it the panel shows a clear message instead of failing.
   - Tests: `tests/unit/underwriter-data.test.ts`, `tests/unit/underwriter-actions.test.ts`.
 
 ## In Progress

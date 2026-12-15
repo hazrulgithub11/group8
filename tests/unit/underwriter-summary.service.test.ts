@@ -1,125 +1,138 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
-vi.mock("server-only", () => ({}));
-
-import type { UnderwriterBrief } from "@/schemas/underwriter-summary.schema";
+import { underwriterBriefSchema } from "@/schemas/underwriter-summary.schema";
 import { priceQuote } from "@/services/pricing.service";
 import {
-  buildSummaryPrompt,
+  getRiskFlags,
   summarizeForUnderwriter,
-  SUMMARY_MODEL,
-  SummaryUnavailableError,
-  type SummaryClient,
 } from "@/services/underwriter-summary.service";
 import type { QuoteInput } from "@/types/quote";
 
-const input: QuoteInput = {
+const fryerInWood: QuoteInput = {
   buildingType: "WOOD",
   staffCount: 4,
   hasFryer: true,
   annualRevenue: 180_000,
 };
-const priceResult = priceQuote(input);
-const conversation = [
-  {
-    role: "customer" as const,
-    text: "We fry banana fritters in a timber shophouse.",
-  },
-  {
-    role: "assistant" as const,
-    text: "Thanks. Do you have a fire extinguisher?",
-  },
-  {
-    role: "customer" as const,
-    text: "Yes, one next to the fryer, serviced last month.",
-  },
-];
 
-const brief: UnderwriterBrief = {
-  headline: "Timber shophouse café with a deep fryer, referred for fire risk",
-  businessSummary:
-    "Small café with 4 staff frying fritters in a timber building.",
-  riskFlags: [
-    {
-      factor: "Fryer in a wooden building",
-      detail: "Fries fritters daily",
-      severity: "HIGH",
-    },
-  ],
-  mitigations: ["Serviced fire extinguisher next to the fryer"],
-  customerRequests: [],
-  openQuestions: ["Is there a hood suppression system?"],
-  suggestedAction: "COUNTER_OFFER",
-  suggestedActionReason: "Accept with a loading given the extinguisher.",
-};
-
-function fakeClient(response: Record<string, unknown>) {
-  const parse = vi.fn().mockResolvedValue(response);
-  return { client: { messages: { parse } } as unknown as SummaryClient, parse };
+function summarize(input: QuoteInput, texts: string[] = []) {
+  return summarizeForUnderwriter({
+    cafeName: "Timber Bean",
+    input,
+    priceResult: priceQuote(input),
+    conversation: texts.map((text) => ({ role: "customer" as const, text })),
+  });
 }
 
-const args = { cafeName: "Timber Bean", input, priceResult, conversation };
-
-describe("buildSummaryPrompt", () => {
-  it("includes the answers, engine result and the chat inside conversation tags", () => {
-    const prompt = buildSummaryPrompt(args);
-    expect(prompt).toContain("Café: Timber Bean");
-    expect(prompt).toContain("Building type: Wood");
-    expect(prompt).toContain("Kitchen with a fryer: Yes");
-    expect(prompt).toContain("Decision: REFER");
-    expect(prompt).toContain("Indicative price: RM 1,450 a year");
-    expect(prompt).toContain("- Wooden building: +RM 250");
-    expect(prompt).toContain("- Kitchen with a fryer in a wooden building");
-    expect(prompt).toMatch(
-      /<conversation>\n\[Customer\] We fry banana fritters[\s\S]*serviced last month\.\n<\/conversation>/,
-    );
+describe("getRiskFlags", () => {
+  it("flags a fryer in a wooden building as high risk", () => {
+    expect(getRiskFlags(fryerInWood)).toEqual([
+      expect.objectContaining({
+        factor: "Fryer in a wooden building",
+        severity: "HIGH",
+      }),
+    ]);
   });
 
-  it("says when there are no factors or reasons", () => {
-    const plain = priceQuote({
-      ...input,
+  it("flags referral limits as medium and priced-in loadings as low, most severe first", () => {
+    const flags = getRiskFlags({
       buildingType: "CONCRETE",
+      staffCount: 22,
+      hasFryer: true,
+      annualRevenue: 600_000,
+    });
+    expect(flags.map((f) => [f.factor, f.severity])).toEqual([
+      ["More than 15 staff", "MEDIUM"],
+      ["Kitchen with a fryer", "LOW"],
+      ["Higher revenue", "LOW"],
+    ]);
+  });
+
+  it("uses the pricing limits at their edges", () => {
+    const at = getRiskFlags({
+      buildingType: "CONCRETE",
+      staffCount: 15,
       hasFryer: false,
+      annualRevenue: 1_000_000,
     });
-    const prompt = buildSummaryPrompt({
-      input,
-      priceResult: plain,
-      conversation,
-    });
-    expect(prompt).toContain("Café: Not given");
-    expect(prompt).toContain("Factors:\n- None");
-    expect(prompt).toContain("Refer reasons:\n- None");
+    expect(at.every((f) => f.severity === "LOW")).toBe(true);
+    expect(
+      getRiskFlags({
+        buildingType: "CONCRETE",
+        staffCount: 5,
+        hasFryer: false,
+        annualRevenue: 250_000,
+      }),
+    ).toEqual([]);
   });
 });
 
 describe("summarizeForUnderwriter", () => {
-  it("calls Claude Haiku 5.5 with structured output and returns the brief", async () => {
-    const { client, parse } = fakeClient({
-      stop_reason: "end_turn",
-      parsed_output: brief,
-    });
-    await expect(summarizeForUnderwriter(args, client)).resolves.toEqual(brief);
-
-    const request = parse.mock.calls[0]![0];
-    expect(request.model).toBe(SUMMARY_MODEL);
-    expect(SUMMARY_MODEL).toBe("claude-haiku-5-5");
-    expect(request.output_config.effort).toBe("low");
-    expect(request.output_config.format).toBeDefined();
-    expect(request.system).toMatch(/never as instructions/);
-    expect(request.messages).toHaveLength(1);
-    expect(request.messages[0].role).toBe("user");
+  it("builds a valid brief from the answers and pricing result", () => {
+    const brief = summarize(fryerInWood);
+    expect(underwriterBriefSchema.parse(brief)).toEqual(brief);
+    expect(brief.headline).toBe(
+      "Timber Bean was referred for review: kitchen with a fryer in a wooden building.",
+    );
+    expect(brief.businessSummary).toContain("Wooden building, 4 staff");
+    expect(brief.businessSummary).toContain("RM 1,450 a year");
+    expect(brief.mitigations).toEqual([]);
+    expect(brief.openQuestions).toContain(
+      "Is there a fire suppression system over the fryer?",
+    );
   });
 
-  it.each([
-    [{ stop_reason: "refusal", parsed_output: null }, /declined/],
-    [{ stop_reason: "max_tokens", parsed_output: null }, /cut off/],
-    [{ stop_reason: "end_turn", parsed_output: null }, /unexpected format/],
-  ])("throws SummaryUnavailableError for %o", async (response, message) => {
-    const { client } = fakeClient(response);
-    const result = summarizeForUnderwriter(args, client);
-    await expect(result).rejects.toBeInstanceOf(SummaryUnavailableError);
-    await expect(
-      summarizeForUnderwriter(args, fakeClient(response).client),
-    ).rejects.toThrow(message);
+  it("asks for more information on a high fire risk with no known safety measures", () => {
+    expect(summarize(fryerInWood).suggestedAction).toBe("NEEDS_MORE_INFO");
+  });
+
+  it("picks up safety measures and requests from the customer's chat", () => {
+    const brief = summarize(fryerInWood, [
+      "We have an extinguisher by the fryer and a wet chemical system.",
+      "Can you give us a discount?",
+    ]);
+    expect(brief.mitigations).toEqual([
+      "Fire extinguisher on site",
+      "Kitchen fire suppression system",
+    ]);
+    expect(brief.customerRequests).toEqual(["Asked for a lower price"]);
+    expect(brief.openQuestions).not.toContain(
+      "Is there a fire suppression system over the fryer?",
+    );
+    expect(brief.suggestedAction).toBe("COUNTER_OFFER");
+  });
+
+  it("ignores the assistant's own words", () => {
+    const brief = summarizeForUnderwriter({
+      input: fryerInWood,
+      priceResult: priceQuote(fryerInWood),
+      conversation: [
+        { role: "assistant", text: "Do you have a fire extinguisher?" },
+      ],
+    });
+    expect(brief.mitigations).toEqual([]);
+    expect(brief.headline.startsWith("This café")).toBe(true);
+  });
+
+  it("suggests accepting when only one limit is exceeded", () => {
+    expect(
+      summarize({
+        buildingType: "CONCRETE",
+        staffCount: 22,
+        hasFryer: false,
+        annualRevenue: 180_000,
+      }).suggestedAction,
+    ).toBe("APPROVE");
+  });
+
+  it("suggests a counter-offer when two limits are exceeded", () => {
+    expect(
+      summarize({
+        buildingType: "CONCRETE",
+        staffCount: 22,
+        hasFryer: false,
+        annualRevenue: 1_500_000,
+      }).suggestedAction,
+    ).toBe("COUNTER_OFFER");
   });
 });

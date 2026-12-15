@@ -18,7 +18,7 @@ export type QuoteCase = {
   /** Reason or note shown to the customer. Null when none was given. */
   underwriterNote: string | null;
   decidedAt: string | null;
-  /** Claude Haiku brief for the underwriter. Null until one is generated. */
+  /** Rule-based brief for the underwriter. Null until one is generated. */
   aiSummary: UnderwriterBrief | null;
   aiSummaryAt: string | null;
 };

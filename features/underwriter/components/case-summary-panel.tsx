@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, RefreshCw, Sparkles } from "lucide-react";
+import { ClipboardList, Loader2, RefreshCw } from "lucide-react";
 import { useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -39,8 +39,8 @@ function BriefList({ title, items }: { title: string; items: string[] }) {
   );
 }
 
-/** Claude Haiku brief for the underwriter, generated on demand and saved. */
-export function AiSummaryPanel({
+/** Rule-based brief for the underwriter, built on demand and saved. */
+export function CaseSummaryPanel({
   caseId,
   summary,
   generatedAt,
@@ -62,16 +62,16 @@ export function AiSummaryPanel({
 
   return (
     <section
-      aria-labelledby="ai-summary-heading"
+      aria-labelledby="case-summary-heading"
       className="border-t px-5 py-6 sm:px-7"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2
-          id="ai-summary-heading"
+          id="case-summary-heading"
           className="flex items-center gap-2 text-xl font-semibold"
         >
-          <Sparkles className="size-5 text-brand" aria-hidden="true" />
-          AI summary
+          <ClipboardList className="size-5 text-brand" aria-hidden="true" />
+          Case summary
         </h2>
         <Button
           type="button"
@@ -85,7 +85,7 @@ export function AiSummaryPanel({
           ) : summary ? (
             <RefreshCw aria-hidden="true" />
           ) : (
-            <Sparkles aria-hidden="true" />
+            <ClipboardList aria-hidden="true" />
           )}
           {pending ? "Summarizing…" : summary ? "Refresh" : "Generate summary"}
         </Button>
@@ -146,7 +146,7 @@ export function AiSummaryPanel({
           </div>
 
           <p className="text-xs text-muted-foreground">
-            Written by Claude Haiku
+            Built from the customer&apos;s answers and the pricing rules
             {generatedAt ? ` on ${formatDateTime(generatedAt)}` : ""}. It is
             advice only: you make the decision.
           </p>

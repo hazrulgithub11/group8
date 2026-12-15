@@ -14,7 +14,6 @@ vi.mock("@/repositories/quote.repository", () => repo);
 
 const summary = vi.hoisted(() => ({
   summarizeForUnderwriter: vi.fn(),
-  SummaryUnavailableError: class extends Error {},
 }));
 vi.mock("@/services/underwriter-summary.service", () => summary);
 
@@ -279,9 +278,9 @@ describe("saveDecision", () => {
 });
 
 describe("generateCaseSummary", () => {
-  it("asks Haiku about the case and saves the brief", async () => {
+  it("builds the brief for the case and saves it", async () => {
     repo.findQuoteByReference.mockResolvedValue(row());
-    summary.summarizeForUnderwriter.mockResolvedValue(brief);
+    summary.summarizeForUnderwriter.mockReturnValue(brief);
     repo.saveAiSummary.mockImplementation(async () =>
       row({ aiSummary: brief, aiSummaryAt: new Date() }),
     );
@@ -297,7 +296,7 @@ describe("generateCaseSummary", () => {
     expect(saved.aiSummary).toEqual(brief);
   });
 
-  it("refuses unknown and auto-quoted cases without calling Haiku", async () => {
+  it("refuses unknown and auto-quoted cases without building a brief", async () => {
     repo.findQuoteByReference.mockResolvedValueOnce(null);
     await expect(generateCaseSummary("Q-9")).rejects.toBeInstanceOf(
       DecisionError,
