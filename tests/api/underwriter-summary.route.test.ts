@@ -93,4 +93,14 @@ describe("POST /api/underwriter-summary", () => {
     expect(res.status).toBe(502);
     expect((await res.json()).error).toBe("Claude declined");
   });
+
+  it("returns 503 when no Anthropic credentials are set", async () => {
+    const { CredentialsError } = await import("@anthropic-ai/sdk");
+    summarize.mockImplementation(async () => {
+      throw new CredentialsError("Could not resolve authentication method.");
+    });
+    const res = await post(referred);
+    expect(res.status).toBe(503);
+    expect((await res.json()).error).toMatch(/ANTHROPIC_API_KEY/);
+  });
 });

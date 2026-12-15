@@ -1,4 +1,4 @@
-import Anthropic from "@anthropic-ai/sdk";
+import Anthropic, { CredentialsError } from "@anthropic-ai/sdk";
 
 import { summaryRequestSchema } from "@/schemas/underwriter-summary.schema";
 import { priceQuote } from "@/services/pricing.service";
@@ -62,7 +62,10 @@ export async function POST(request: Request) {
     if (err instanceof SummaryUnavailableError) {
       return error(502, err.message);
     }
-    if (err instanceof Anthropic.AuthenticationError) {
+    if (
+      err instanceof CredentialsError ||
+      err instanceof Anthropic.AuthenticationError
+    ) {
       return error(
         503,
         "The summary service isn't configured. Set ANTHROPIC_API_KEY.",
