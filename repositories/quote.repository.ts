@@ -3,6 +3,7 @@ import "server-only";
 import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { customer } from "@/lib/quote-data";
 import type { AgentCase, PriceResult, QuoteInput, ReviewDecision, SavedQuote, StaffCase } from "@/types/quote";
 
 type StoredQuote = Prisma.QuoteGetPayload<{ include: { purchase: true } }>;
@@ -20,6 +21,22 @@ const dateFormat = new Intl.DateTimeFormat("en-GB", {
   year: "numeric",
   timeZone: "Asia/Kuala_Lumpur",
 });
+
+function publicQuoteId(quote: StoredQuote): string {
+  return `Q-${quote.referenceNumber}`;
+}
+
+function publicSavedQuote(quote: StoredQuote): SavedQuote {
+  return { ...toSavedQuote(quote), id: publicQuoteId(quote) };
+}
+
+function quoteIdentity(id: string): Prisma.QuoteWhereInput {
+  const match = /^Q-(\d{1,9})$/i.exec(id.trim());
+  if (match) return { referenceNumber: Number(match[1]) };
+  const numeric = /^\d{1,9}$/.test(id.trim()) ? Number(id.trim()) : null;
+  if (numeric !== null) return { referenceNumber: numeric };
+  return { id };
+}
 
 function toSavedQuote(quote: StoredQuote): SavedQuote {
   return {
@@ -78,7 +95,7 @@ export async function insertQuote(email: string, input: QuoteInput, result: Pric
   const quote = await db.quote.create({
     data: {
       ...input,
-      cafeName,
+      cafeName: cafeName?.trim() || customer.cafeName,
       customerId: user.id,
       pricingDecision: result.decision,
       status: result.decision === "AUTO_QUOTE" ? "QUOTED" : "REFERRED",
@@ -88,7 +105,7 @@ export async function insertQuote(email: string, input: QuoteInput, result: Pric
     },
     include: { purchase: true },
   });
-  return toSavedQuote(quote);
+  return publicSavedQuote(quote);
 }
 
 export async function findQuotes(email: string) {
@@ -97,15 +114,15 @@ export async function findQuotes(email: string) {
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     include: { purchase: true },
   });
-  return quotes.map(toSavedQuote);
+  return quotes.map(publicSavedQuote);
 }
 
 export async function findQuote(email: string, id: string) {
   const quote = await db.quote.findFirst({
-    where: { id, customer: { email } },
+    where: { ...quoteIdentity(id), customer: { email } },
     include: { purchase: true },
   });
-  return quote && toSavedQuote(quote);
+  return quote && publicSavedQuote(quote);
 }
 
 const submittedReferral = {
@@ -240,7 +257,7 @@ export async function recordDecision(reviewerId: string, id: string, decision: R
 }
 
 export async function markReviewRequested(email: string, id: string) {
-  const where = { id, customer: { email } };
+  const where = { ...quoteIdentity(id), customer: { email } };
   return db.$transaction(async (transaction) => {
     await transaction.quote.updateMany({
       where: { ...where, status: "REFERRED", reviewRequestedAt: null },
@@ -248,29 +265,14 @@ export async function markReviewRequested(email: string, id: string) {
     });
     const quote = await transaction.quote.findFirst({ where, include: { purchase: true } });
     if (!quote) return null;
-    return quote.reviewRequestedAt ? toSavedQuote(quote) : "conflict";
+    return quote.reviewRequestedAt ? publicSavedQuote(quote) : "conflict";
   });
 }
 
-export async function recordPurchaseForCustomer(email: string, id: string) {
-  const where = { id, customer: { email } };
-  return db.$transaction(async (transaction) => {
-    const updated = await transaction.quote.updateMany({
-      where: { ...where, status: { in: ["QUOTED", "APPROVED", "COUNTER_OFFERED"] } },
-      data: { status: "BOUGHT" },
-    });
-    const quote = await transaction.quote.findFirst({ where, include: { purchase: true } });
-    if (!quote) return null;
-    if (updated.count === 0) return quote.purchase ? toSavedQuote(quote) : "conflict";
+const quoteWithPurchase = {
+  include: { purchase: true },
+} satisfies Prisma.QuoteDefaultArgs;
 
-    const purchase = await transaction.purchase.create({
-      data: { quoteId: id, price: quote.counterOfferPrice ?? quote.price },
-    });
-    return toSavedQuote({ ...quote, purchase });
-  });
-}
-
-const quoteWithPurchase = { include: { purchase: true } } satisfies Prisma.QuoteDefaultArgs;
 export type QuoteRecord = Prisma.QuoteGetPayload<typeof quoteWithPurchase>;
 
 export async function findOrCreateCustomer(email: string) {
@@ -294,7 +296,10 @@ export async function listQuotesForCustomer(customerId: string) {
   });
 }
 
-export async function findQuoteForCustomer(customerId: string, referenceNumber: number) {
+export async function findQuoteForCustomer(
+  customerId: string,
+  referenceNumber: number,
+) {
   return db.quote.findFirst({
     where: { customerId, referenceNumber },
     ...quoteWithPurchase,
@@ -312,7 +317,11 @@ export async function recordPurchase(
       data: { status: "BOUGHT" },
     });
     if (count === 0) return null;
-    await tx.purchase.create({ data: { quoteId, price } });
+
+    await tx.purchase.create({
+      data: { quoteId, price },
+    });
+
     return tx.quote.findUniqueOrThrow({
       where: { id: quoteId },
       ...quoteWithPurchase,
