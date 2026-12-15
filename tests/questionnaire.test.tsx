@@ -16,9 +16,15 @@ vi.mock("@/services/quoteService", () => ({
 }));
 
 describe("NewQuoteForm", () => {
-  it("blocks an empty submit", async () => {
+  it("blocks Get quote until required answers are filled", async () => {
     const user = userEvent.setup();
     render(<NewQuoteForm />);
+
+    expect(screen.getByRole("heading", { name: "Café questionnaire" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Continue" })).toBeInTheDocument();
+
+    // Jump to the last step where Get quote lives.
+    await user.click(screen.getByRole("button", { name: /E\s*Cover/i }));
 
     const submit = screen.getByRole("button", { name: "Get quote" });
     expect(submit).toBeDisabled();
