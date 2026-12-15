@@ -35,3 +35,35 @@ export type QuoteStatus =
   | "COUNTER_OFFERED"
   | "DECLINED"
   | "BOUGHT";
+
+export type SavedQuote = {
+  id: string;
+  cafeName: string;
+  createdAt: string;
+  purchasedAt?: string;
+  reviewRequestedAt?: string;
+  forwardedAt?: string;
+  reviewedAt?: string;
+  reviewDecision?: ReviewDecision["action"];
+  input: QuoteInput;
+  status: QuoteStatus;
+  price: number;
+  underwriterPrice?: number;
+  underwriterNote?: string;
+  factors: PriceFactor[];
+  referReasons: string[];
+};
+
+export type StaffCase = SavedQuote & {
+  assignedAgentId: string | null;
+  agentAssignedAt: string | null;
+  agentNote: string | null;
+};
+
+export type AgentCase = StaffCase & {
+  client: { id: string; email?: string };
+};
+
+export type ReviewDecision =
+  | { action: "APPROVED" | "DECLINED"; note: string }
+  | { action: "COUNTER_OFFERED"; note: string; price: number };

@@ -8,16 +8,25 @@ import { QuoteDetail } from "./quote-detail";
 
 export function QuoteDetailLoader({ id }: { id: string }) {
   const [quote, setQuote] = useState<SavedQuote | null | undefined>(undefined);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    getQuote(id).then((data) => {
-      if (!cancelled) setQuote(data);
-    });
+    getQuote(id)
+      .then((data) => {
+        if (!cancelled) setQuote(data);
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      });
     return () => {
       cancelled = true;
     };
   }, [id]);
+
+  if (failed) {
+    return <p role="alert" className="mx-auto max-w-md px-4 py-16 text-center">Could not load this quote. Refresh to try again.</p>;
+  }
 
   if (quote === undefined) {
     return (
