@@ -11,8 +11,7 @@ import { applyDecision, DecisionError } from "@/services/decision.service";
  * what they return. Nothing else in the underwriter pages needs to change,
  * apart from adding the staff sign-in. How SavedQuote maps to QuoteCase:
  *
- *   clientId        the customer's id (not in SavedQuote yet; without it
- *                   the Clients page cannot group cases)
+ *   clientId        client.id (on AgentCase, not on SavedQuote)
  *   businessName    cafeName (must be each customer's own name)
  *   result          { decision: "REFER", price, factors, referReasons }
  *   createdAt       reviewRequestedAt, as an ISO date-time

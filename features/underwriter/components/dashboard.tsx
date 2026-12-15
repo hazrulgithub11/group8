@@ -1,6 +1,13 @@
 "use client";
 
-import { Search, X } from "lucide-react";
+import {
+  ChartNoAxesColumn,
+  ClipboardCheck,
+  ClipboardList,
+  Clock,
+  Search,
+  X,
+} from "lucide-react";
 import { useState } from "react";
 
 import { CaseTable } from "@/features/underwriter/components/case-table";
@@ -28,7 +35,7 @@ const RISKS: { value: RiskLevel | null; label: string }[] = [
 ];
 
 const control =
-  "h-9 rounded-lg border bg-card text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50";
+  "h-9 rounded-lg border bg-card text-sm focus-visible:outline-2 focus-visible:outline-ring";
 
 /** Every chart and control filters the figures, the other charts and the table. */
 export function Dashboard({
@@ -55,7 +62,7 @@ export function Dashboard({
   const oldest = sortCases(shown, "wait")[0];
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-2">
         <label className="relative w-full sm:w-64">
           <span className="sr-only">Search by business or case number</span>
@@ -118,41 +125,49 @@ export function Dashboard({
             value: oldest ? formatWaiting(oldest.createdAt, now) : "None",
           },
           {
-            label: "Total suggested price",
+            label: "Total indicative premium",
             value: formatMoney(shown.reduce((t, q) => t + q.result.price, 0)),
           },
         ]}
       />
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <Panel title="Why cases were referred">
-          <BarRows
-            items={countByReason(
-              filterCases(waiting, { ...filters, reason: null }, now),
-            )}
-            selected={filters.reason}
-            onSelect={(reason) => update({ reason })}
-          />
+      <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+        <Panel title="Why cases were referred" icon={ChartNoAxesColumn}>
+          <div className="p-4">
+            <BarRows
+              items={countByReason(
+                filterCases(waiting, { ...filters, reason: null }, now),
+              )}
+              selected={filters.reason}
+              onSelect={(reason) => update({ reason })}
+            />
+          </div>
         </Panel>
-        <Panel title="How long cases have waited">
-          <Columns
-            items={countByWait(
-              filterCases(waiting, { ...filters, wait: null }, now),
-              now,
-            )}
-            selected={filters.wait}
-            onSelect={(wait) => update({ wait })}
-          />
+        <Panel title="How long cases have waited" icon={Clock}>
+          <div className="p-4">
+            <Columns
+              items={countByWait(
+                filterCases(waiting, { ...filters, wait: null }, now),
+                now,
+              )}
+              selected={filters.wait}
+              onSelect={(wait) => update({ wait })}
+            />
+          </div>
         </Panel>
         <Panel
           title="All decisions so far"
+          icon={ClipboardCheck}
           className="md:col-span-2 xl:col-span-1"
         >
-          <BarRows items={decisions} />
+          <div className="p-4">
+            <BarRows items={decisions} />
+          </div>
         </Panel>
       </div>
 
       <Panel
+        icon={ClipboardList}
         title={
           filtered
             ? `${shown.length} of ${waiting.length} waiting cases`
@@ -172,7 +187,6 @@ export function Dashboard({
             </select>
           </label>
         }
-        className="pb-0"
       >
         {shown.length > 0 ? (
           <CaseTable cases={shown} view="waiting" now={now} />

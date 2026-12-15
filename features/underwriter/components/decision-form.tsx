@@ -1,6 +1,7 @@
 "use client";
 
 import { Ban, Check, HandCoins, type LucideIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -51,6 +52,7 @@ export function DecisionForm({
   caseId: string;
   suggestedPrice: number;
 }) {
+  const router = useRouter();
   const [choice, setChoice] = useState<Choice | null>(null);
   const [price, setPrice] = useState("");
   const [note, setNote] = useState("");
@@ -80,6 +82,7 @@ export function DecisionForm({
       try {
         const result = await decideCase(caseId, decision);
         if (result.error) setError(result.error);
+        else router.push(`/underwriter/decided?case=${caseId}`);
       } catch {
         setError(
           "The decision was not saved. Check your connection and try again.",
@@ -97,10 +100,10 @@ export function DecisionForm({
   };
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-4">
+    <form onSubmit={submit} noValidate className="space-y-4 border-t pt-4">
       <fieldset disabled={pending}>
         <legend className="text-sm font-semibold">Your decision</legend>
-        <div className="mt-3 space-y-1.5">
+        <div className="mt-3 grid gap-2 xl:grid-cols-3">
           {CHOICES.map(({ type, label, hint, icon: Icon }) => (
             <label
               key={type}
@@ -146,7 +149,7 @@ export function DecisionForm({
 
       {choice === "COUNTER_OFFER" ? (
         <div className="rounded-lg bg-panel p-3">
-          <Label htmlFor="price">Your yearly price (RM)</Label>
+          <Label htmlFor="price">Your annual premium (RM)</Label>
           <div className="mt-2 flex items-baseline gap-2 border-b-[1.5px] border-brand/30 pb-1 focus-within:border-brand">
             <span
               aria-hidden="true"
@@ -243,7 +246,6 @@ export function DecisionForm({
         <div className="space-y-2">
           <Button
             type="submit"
-            size="lg"
             disabled={pending}
             className={cn(
               "w-full rounded-lg",

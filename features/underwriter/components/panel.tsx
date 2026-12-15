@@ -1,27 +1,64 @@
+import type { LucideIcon } from "lucide-react";
+
+import { RefreshButton } from "@/features/underwriter/components/refresh-button";
 import { cn } from "@/lib/utils";
 
-/** A dashboard tile: flat, bordered, with a small heading. */
+export function PageHeader({
+  title,
+  description,
+}: {
+  title: string;
+  description: string;
+}) {
+  return (
+    <header className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b pb-5 lg:mb-8">
+      <div>
+        <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+      </div>
+      <RefreshButton />
+    </header>
+  );
+}
+
+/** Card with an icon heading, as used for the lists in the agent workspace. */
 export function Panel({
   title,
+  icon: Icon,
   action,
   className,
   children,
 }: {
-  title?: string;
+  title: string;
+  icon: LucideIcon;
+  /** Shown at the right of the heading, for example a count. */
   action?: React.ReactNode;
   className?: string;
   children: React.ReactNode;
 }) {
   return (
-    <section className={cn("min-w-0 rounded-xl border bg-card p-4", className)}>
-      {title ? (
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold">{title}</h2>
-          {action}
-        </div>
-      ) : null}
+    <section
+      aria-label={title}
+      className={cn(
+        "min-w-0 overflow-hidden rounded-xl border bg-card shadow-xs",
+        className,
+      )}
+    >
+      <div className="flex min-h-12 items-center gap-2.5 border-b px-4 py-2">
+        <Icon className="size-4 text-brand" aria-hidden="true" />
+        <h2 className="text-sm font-semibold">{title}</h2>
+        {action ? <div className="ml-auto">{action}</div> : null}
+      </div>
       {children}
     </section>
+  );
+}
+
+export function Count({ value }: { value: number }) {
+  return (
+    <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-semibold tabular-nums">
+      {value}
+    </span>
   );
 }
 
@@ -32,39 +69,43 @@ export function StatStrip({
   stats: { label: string; value: React.ReactNode }[];
 }) {
   return (
-    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border lg:grid-cols-4">
+    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border shadow-xs lg:grid-cols-4">
       {stats.map(({ label, value }) => (
-        <div key={label} className="bg-card px-4 py-3">
-          <dt className="text-xs text-muted-foreground">{label}</dt>
-          <dd className="mt-1 text-xl leading-7 font-semibold tracking-tight">
-            {value}
-          </dd>
+        <div key={label} className="bg-card px-4 py-3.5">
+          <dt className="text-xs font-semibold text-muted-foreground">
+            {label}
+          </dt>
+          <dd className="mt-1 text-xl font-bold tabular-nums">{value}</dd>
         </div>
       ))}
     </dl>
   );
 }
 
-export function PageHeader({
-  title,
-  description,
+/** List on the left, open case on the right. */
+export function Workspace({
+  list,
   children,
 }: {
-  title: string;
-  description?: string;
-  children?: React.ReactNode;
+  list: React.ReactNode;
+  children: React.ReactNode;
 }) {
   return (
-    <div className="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-      <div className="min-w-0">
-        <h1 className="text-xl font-semibold tracking-tight break-words">
-          {title}
-        </h1>
-        {description ? (
-          <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>
-        ) : null}
+    <div className="grid items-start gap-5 lg:grid-cols-[minmax(17rem,0.85fr)_minmax(0,1.4fr)]">
+      {list}
+      <div id="case-review" className="min-w-0 scroll-mt-4">
+        {children}
       </div>
-      {children}
+    </div>
+  );
+}
+
+export function EmptyReview() {
+  return (
+    <div className="flex min-h-52 items-center justify-center rounded-xl border border-dashed bg-card/60 p-6 text-center">
+      <p className="text-sm text-muted-foreground">
+        Case details will appear here when you have a case to open.
+      </p>
     </div>
   );
 }

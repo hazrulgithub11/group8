@@ -27,7 +27,7 @@ export function CaseTable({
   const waiting = view === "waiting";
 
   return (
-    <div className="-mx-4">
+    <div>
       <div
         aria-hidden="true"
         className={`hidden bg-panel px-4 py-2 text-xs font-medium text-muted-foreground ${COLUMNS}`}

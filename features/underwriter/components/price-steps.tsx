@@ -28,7 +28,7 @@ export function PriceSteps({ result }: { result: PriceResult }) {
             </span>
             <span
               aria-hidden="true"
-              className="relative col-span-2 h-4 overflow-hidden rounded-sm bg-panel sm:col-span-1"
+              className="relative col-span-2 h-3 overflow-hidden rounded-md bg-panel sm:col-span-1"
             >
               <span
                 className={cn(
@@ -46,8 +46,8 @@ export function PriceSteps({ result }: { result: PriceResult }) {
         ))}
       </ol>
       <div className="mt-3 flex items-baseline justify-between gap-4 border-t pt-3">
-        <span className="text-sm font-semibold">Suggested yearly price</span>
-        <span className="text-xl font-semibold tracking-tight whitespace-nowrap tabular-nums">
+        <span className="text-sm font-semibold">Indicative annual premium</span>
+        <span className="text-xl font-bold tracking-tight whitespace-nowrap tabular-nums">
           {formatMoney(total)}
         </span>
       </div>

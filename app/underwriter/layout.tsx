@@ -1,40 +1,23 @@
 import type { Metadata } from "next";
 
 import { Sidebar } from "@/features/underwriter/components/sidebar";
-import { groupByClient } from "@/features/underwriter/clients";
-import { listCases } from "@/features/underwriter/data";
-import { byLongestWait } from "@/features/underwriter/format";
-import { getRiskLevel } from "@/services/decision.service";
 
 import "./underwriter.css";
 
-export const metadata: Metadata = { title: "Underwriting" };
+export const metadata: Metadata = { title: "Underwriter workspace" };
 export const dynamic = "force-dynamic";
 
-export default async function UnderwriterLayout({
+/** Same frame as the agent workspace (components/agent/agent-dashboard.tsx). */
+export default function UnderwriterLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const cases = await listCases();
-  const waiting = cases
-    .filter((quote) => quote.status === "REFERRED")
-    .sort(byLongestWait);
-
   return (
-    <div className="underwriter-app flex min-h-screen flex-col bg-background lg:flex-row">
-      <Sidebar
-        cases={waiting.map((quote) => ({
-          id: quote.id,
-          name: quote.businessName,
-          risk: getRiskLevel(quote.result),
-        }))}
-        waitingCount={waiting.length}
-        decidedCount={cases.length - waiting.length}
-        clientCount={groupByClient(cases).length}
-      />
-      <main className="mx-auto w-full max-w-[90rem] min-w-0 flex-1 px-4 py-5 lg:px-6">
-        {children}
+    <div className="min-h-screen lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
+      <Sidebar />
+      <main className="min-w-0 px-4 py-6 sm:px-7 lg:px-9 lg:py-9">
+        <div className="mx-auto max-w-[92rem]">{children}</div>
       </main>
     </div>
   );

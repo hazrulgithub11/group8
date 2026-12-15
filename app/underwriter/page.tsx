@@ -19,7 +19,7 @@ export default async function UnderwriterPage() {
     <>
       <PageHeader
         title="Dashboard"
-        description="Cases the pricing rules sent to an underwriter. Select a reason or wait time to filter."
+        description="Cases waiting for a decision. Select a reason or wait time to filter."
       />
       <Dashboard
         waiting={cases.filter((quote) => quote.status === "REFERRED")}
