@@ -3,22 +3,39 @@ import { defineConfig } from "vitest/config";
 
 const rootDir = import.meta.dirname;
 
+const shared = {
+  setupFiles: ["./tests/setup.ts"],
+  clearMocks: true,
+  restoreMocks: true,
+};
+
 export default defineConfig({
   plugins: [react()],
-  test: {
-    environment: "node",
-    environmentMatchGlobs: [
-      ["tests/**/*.tsx", "jsdom"],
-      ["tests/unit/**", "node"],
-    ],
-    setupFiles: ["./tests/setup.ts"],
-    include: ["tests/**/*.test.ts", "tests/**/*.test.tsx"],
-    clearMocks: true,
-    restoreMocks: true,
-  },
   resolve: {
     alias: {
       "@": rootDir,
     },
+  },
+  test: {
+    projects: [
+      {
+        extends: true,
+        test: {
+          ...shared,
+          name: "unit",
+          environment: "node",
+          include: ["tests/**/*.test.ts"],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          ...shared,
+          name: "ui",
+          environment: "jsdom",
+          include: ["tests/**/*.test.tsx"],
+        },
+      },
+    ],
   },
 });
