@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { saveDecision } from "@/features/underwriter/data";
+import {
+  generateCaseSummary,
+  saveDecision,
+  toQuoteCase,
+} from "@/features/underwriter/data";
 import type { AgentCase } from "@/types/quote";
 
 const mocks = vi.hoisted(() => ({
@@ -9,10 +13,13 @@ const mocks = vi.hoisted(() => ({
   recordDecision: vi.fn(),
   listAgentIntake: vi.fn(),
   listAgents: vi.fn(),
+  saveCaseSummary: vi.fn(),
+  listCaseMessages: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/admin-session", () => ({ currentAdmin: mocks.currentAdmin }));
 vi.mock("@/repositories/quote.repository", () => mocks);
+vi.mock("@/repositories/case-message.repository", () => mocks);
 
 const waiting: AgentCase = {
   id: "case-1",
@@ -41,6 +48,8 @@ beforeEach(() => {
   mocks.currentAdmin.mockResolvedValue({ id: "admin-1" });
   mocks.listUnderwriterReferrals.mockResolvedValue([waiting]);
   mocks.recordDecision.mockResolvedValue(waiting);
+  mocks.saveCaseSummary.mockResolvedValue(true);
+  mocks.listCaseMessages.mockResolvedValue([]);
 });
 
 describe("saveDecision", () => {
@@ -63,5 +72,42 @@ describe("saveDecision", () => {
     await expect(saveDecision("case-1", { type: "APPROVE" })).rejects.toThrow(
       "no longer waiting",
     );
+  });
+});
+
+describe("case summary", () => {
+  it("builds the brief from the case, the agent's note and messages, and saves it", async () => {
+    mocks.listCaseMessages.mockResolvedValue([
+      {
+        id: "m1",
+        from: "AGENT",
+        text: "They have an extinguisher by the fryer.",
+        sentAt: "",
+      },
+      { id: "m2", from: "UNDERWRITER", text: "Any sprinklers?", sentAt: "" },
+    ]);
+    await generateCaseSummary("case-1");
+    const [id, brief] = mocks.saveCaseSummary.mock.calls[0]!;
+    expect(id).toBe("case-1");
+    expect(brief).toMatchObject({
+      headline: expect.stringContaining("Corner Roast"),
+      mitigations: ["Fire extinguisher on site"],
+      suggestedAction: "COUNTER_OFFER",
+    });
+    expect(brief.riskFlags[0]).toMatchObject({ severity: "HIGH" });
+  });
+
+  it("refuses a case the underwriter can't see", async () => {
+    await expect(generateCaseSummary("missing")).rejects.toThrow(
+      "could not be found",
+    );
+    expect(mocks.saveCaseSummary).not.toHaveBeenCalled();
+  });
+
+  it("maps a saved brief and ignores one that no longer fits", () => {
+    expect(toQuoteCase(waiting).caseSummary).toBeNull();
+    expect(
+      toQuoteCase({ ...waiting, caseSummary: { headline: 1 } }).caseSummary,
+    ).toBeNull();
   });
 });

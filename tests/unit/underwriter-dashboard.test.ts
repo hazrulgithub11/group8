@@ -39,6 +39,8 @@ function makeCase(
     finalPrice: null,
     underwriterNote: null,
     decidedAt: null,
+    caseSummary: null,
+    caseSummaryAt: null,
   };
 }
 

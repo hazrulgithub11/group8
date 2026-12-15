@@ -4,14 +4,18 @@ import { redirect } from "next/navigation";
 
 import type { QuoteCase } from "@/features/underwriter/types";
 import { currentAdmin } from "@/lib/admin-session";
+import { listCaseMessages } from "@/repositories/case-message.repository";
 import {
   listAgentIntake,
   listAgents,
   listUnderwriterReferrals,
   recordDecision,
+  saveCaseSummary,
 } from "@/repositories/quote.repository";
 import type { Decision } from "@/schemas/decision.schema";
+import { underwriterBriefSchema } from "@/schemas/underwriter-summary.schema";
 import { applyDecision, DecisionError } from "@/services/decision.service";
+import { summarizeForUnderwriter } from "@/services/underwriter-summary.service";
 import type { AgentCase, ReviewDecision } from "@/types/quote";
 
 /** The only place the underwriter screens touch data. */
@@ -20,6 +24,13 @@ export const LOGIN_PATH = "/underwriter-login";
 
 async function requireUnderwriter() {
   return (await currentAdmin()) ?? redirect(LOGIN_PATH);
+}
+
+/** Reads a saved brief, ignoring one that no longer matches the schema. */
+function parseCaseSummary(value: unknown) {
+  if (value === null || value === undefined) return null;
+  const parsed = underwriterBriefSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
 }
 
 export function toQuoteCase(quote: AgentCase): QuoteCase {
@@ -42,6 +53,8 @@ export function toQuoteCase(quote: AgentCase): QuoteCase {
     finalPrice: quote.underwriterPrice ?? null,
     underwriterNote: quote.underwriterNote ?? null,
     decidedAt: quote.reviewedAt ?? null,
+    caseSummary: parseCaseSummary(quote.caseSummary),
+    caseSummaryAt: quote.caseSummaryAt ?? null,
   };
 }
 
@@ -100,5 +113,29 @@ export async function saveDecision(
   const saved = await recordDecision(admin.id, id, toReviewDecision(decision));
   if (saved === null || saved === "conflict") {
     throw new DecisionError("This case is no longer waiting for a decision.");
+  }
+}
+
+/**
+ * Builds the rule-based brief for a forwarded case and saves it. The agent's
+ * note and the agent's chat messages are scanned for safety measures and
+ * customer requests.
+ */
+export async function generateCaseSummary(id: string): Promise<void> {
+  const quote = await getCase(id);
+  if (!quote) throw new DecisionError("This case could not be found.");
+
+  const messages = await listCaseMessages(quote.id);
+  const brief = summarizeForUnderwriter({
+    cafeName: quote.businessName,
+    input: quote.input,
+    priceResult: quote.result,
+    notes: [
+      ...(quote.agentNote ? [quote.agentNote] : []),
+      ...messages.filter((m) => m.from === "AGENT").map((m) => m.text),
+    ],
+  });
+  if (!(await saveCaseSummary(quote.id, brief))) {
+    throw new DecisionError("This case could not be found.");
   }
 }

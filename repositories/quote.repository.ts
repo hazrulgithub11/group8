@@ -65,6 +65,8 @@ function toAgentCase(quote: StoredAgentCase): AgentCase {
       id: quote.customer.id,
       email: quote.customer.email.endsWith("@quote.invalid") ? undefined : quote.customer.email,
     },
+    caseSummary: quote.caseSummary,
+    caseSummaryAt: quote.caseSummaryAt?.toISOString() ?? null,
   };
 }
 
@@ -268,4 +270,13 @@ export async function recordPurchase(email: string, id: string) {
     });
     return toSavedQuote({ ...quote, purchase });
   });
+}
+
+/** Saves the underwriter's case summary on a forwarded case, replacing any earlier one. */
+export async function saveCaseSummary(id: string, summary: Prisma.InputJsonObject) {
+  const updated = await db.quote.updateMany({
+    where: { ...underwriterReferral, id },
+    data: { caseSummary: summary, caseSummaryAt: new Date() },
+  });
+  return updated.count > 0;
 }

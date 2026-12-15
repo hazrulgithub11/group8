@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
-import { saveDecision } from "@/features/underwriter/data";
+import { generateCaseSummary, saveDecision } from "@/features/underwriter/data";
 import { currentAdmin } from "@/lib/admin-session";
 import { assignReferral } from "@/repositories/quote.repository";
 import { decisionSchema } from "@/schemas/decision.schema";
@@ -59,6 +59,20 @@ export async function assignAgent(
       error: "An agent has already sent this case on. Refresh the page.",
     };
   }
+  revalidatePath("/underwriter", "layout");
+  return { error: null };
+}
+
+/** Builds (or refreshes) the rule-based brief for a case. */
+export async function summarizeCase(id: string): Promise<ActionResult> {
+  try {
+    await generateCaseSummary(id);
+  } catch (error) {
+    if (error instanceof DecisionError) return { error: error.message };
+    console.error("Could not build the case summary", error);
+    return { error: "The summary could not be built. Try again." };
+  }
+
   revalidatePath("/underwriter", "layout");
   return { error: null };
 }

@@ -2,6 +2,7 @@ import { MessageCircle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { CaseChat } from "@/features/underwriter/components/case-chat";
+import { CaseSummaryPanel } from "@/features/underwriter/components/case-summary-panel";
 import { DecisionForm } from "@/features/underwriter/components/decision-form";
 import { DecisionOutcome } from "@/features/underwriter/components/decision-outcome";
 import { PriceSteps } from "@/features/underwriter/components/price-steps";
@@ -101,6 +102,13 @@ export function CaseReview({
             </p>
           </section>
         ) : null}
+
+        <CaseSummaryPanel
+          key={`summary-${quote.id}`}
+          caseId={quote.id}
+          summary={quote.caseSummary}
+          generatedAt={quote.caseSummaryAt}
+        />
 
         <section>
           <h3 className="text-sm font-semibold">Questionnaire</h3>

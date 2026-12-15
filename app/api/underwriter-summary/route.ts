@@ -1,11 +1,6 @@
-import Anthropic from "@anthropic-ai/sdk";
-
 import { summaryRequestSchema } from "@/schemas/underwriter-summary.schema";
 import { priceQuote } from "@/services/pricing.service";
-import {
-  summarizeForUnderwriter,
-  SummaryUnavailableError,
-} from "@/services/underwriter-summary.service";
+import { summarizeForUnderwriter } from "@/services/underwriter-summary.service";
 
 export const runtime = "nodejs";
 
@@ -17,8 +12,8 @@ function error(status: number, message: string, details?: unknown) {
 
 /**
  * POST /api/underwriter-summary
- * Body: { cafeName?, input: QuoteInput, conversation: { role, text }[] }
- * Prices the case, and if it is referred, returns a Claude Haiku brief to
+ * Body: { cafeName?, input: QuoteInput, conversation?: { role, text }[] }
+ * Prices the case, and if it is referred, returns a rule-based brief to
  * forward to the underwriter along with the engine result.
  */
 export async function POST(request: Request) {
@@ -50,30 +45,11 @@ export async function POST(request: Request) {
     );
   }
 
-  try {
-    const brief = await summarizeForUnderwriter({
-      cafeName,
-      input,
-      priceResult,
-      conversation,
-    });
-    return Response.json({ brief, priceResult }, { headers });
-  } catch (err) {
-    if (err instanceof SummaryUnavailableError) {
-      return error(502, err.message);
-    }
-    if (err instanceof Anthropic.AuthenticationError) {
-      return error(
-        503,
-        "The summary service isn't configured. Set ANTHROPIC_API_KEY.",
-      );
-    }
-    if (err instanceof Anthropic.RateLimitError) {
-      return error(503, "The summary service is busy. Try again shortly.");
-    }
-    if (err instanceof Anthropic.APIError) {
-      return error(502, "The summary service failed. Try again shortly.");
-    }
-    throw err;
-  }
+  const brief = summarizeForUnderwriter({
+    cafeName,
+    input,
+    priceResult,
+    conversation,
+  });
+  return Response.json({ brief, priceResult }, { headers });
 }

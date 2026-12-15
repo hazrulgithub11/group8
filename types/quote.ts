@@ -64,6 +64,9 @@ export type StaffCase = SavedQuote & {
 
 export type AgentCase = StaffCase & {
   client: { id: string; email?: string };
+  /** Saved rule-based brief for the underwriter, unchecked JSON. */
+  caseSummary?: unknown;
+  caseSummaryAt?: string | null;
 };
 
 export type ReviewDecision =

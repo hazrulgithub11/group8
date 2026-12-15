@@ -13,11 +13,12 @@ change.
 
 ## Completed
 
-- **Member 1 — Underwriter summary agent (Claude Haiku 5.5)**
-  - `services/underwriter-summary.service.ts` — `summarizeForUnderwriter` sends the answers, the pricing result and the customer chat to `claude-haiku-5-5` (structured output, low effort) and returns an `UnderwriterBrief`.
-  - `schemas/underwriter-summary.schema.ts` — request schema (answers + chat) and the brief schema (headline, risk flags, mitigations, open questions, suggested action).
-  - `app/api/underwriter-summary/route.ts` — `POST /api/underwriter-summary`; 400 on bad input, 409 for auto-quoted cases, 502/503 when Claude is unavailable.
-  - Needs `ANTHROPIC_API_KEY` in `.env`. Tests mock the Claude client.
+- **Member 1 — Case summary for the underwriter (rule-based, no AI)**
+  - `services/underwriter-summary.service.ts` — `summarizeForUnderwriter` builds an `UnderwriterBrief` from fixed rules: risk flags from the answers (same limits as `config/pricing.ts`), open questions per risk, safety measures and requests from keywords in the customer's words and staff notes, and a suggested action. Replaced the earlier Claude Haiku version at the team's request.
+  - `schemas/underwriter-summary.schema.ts` — request schema (answers + optional chat) and the brief schema (headline, risk flags, mitigations, open questions, suggested action).
+  - `app/api/underwriter-summary/route.ts` — `POST /api/underwriter-summary`; 400 on bad input, 409 for auto-quoted cases.
+  - `features/underwriter/components/case-summary-panel.tsx` in the case review — Generate / Refresh builds the brief from the case, the agent's note and the agent's chat messages, and saves it in `Quote.caseSummary` / `caseSummaryAt` (migration `20261215060000_quote_case_summary`). Advice only; the underwriter still decides.
+  - No API key or external service needed.
 - **Member 1 — Pricing engine (P1, P2, P3, B2)**
   - `types/quote.ts` — shared `QuoteInput`, `PriceResult`, `QuoteStatus` types from the requirements doc.
   - `config/pricing.ts` — starter pricing numbers (base RM 1,000, loadings, staff and revenue limits) in one place.

@@ -98,6 +98,8 @@ model Quote {
   reviewedAt          DateTime?       @db.Timestamptz(3)
   purchase            Purchase?
   messages            CaseMessage[]
+  caseSummary         Json?
+  caseSummaryAt       DateTime?       @db.Timestamptz(3)
   createdAt           DateTime        @default(now()) @db.Timestamptz(3)
 
   @@index([customerId, createdAt])
