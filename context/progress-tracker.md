@@ -13,6 +13,11 @@ change.
 
 ## Completed
 
+- **Member 1 — Underwriter summary agent (Claude Haiku 5.5)**
+  - `services/underwriter-summary.service.ts` — `summarizeForUnderwriter` sends the answers, the pricing result and the customer chat to `claude-haiku-5-5` (structured output, low effort) and returns an `UnderwriterBrief`.
+  - `schemas/underwriter-summary.schema.ts` — request schema (answers + chat) and the brief schema (headline, risk flags, mitigations, open questions, suggested action).
+  - `app/api/underwriter-summary/route.ts` — `POST /api/underwriter-summary`; 400 on bad input, 409 for auto-quoted cases, 502/503 when Claude is unavailable.
+  - Needs `ANTHROPIC_API_KEY` in `.env`. Tests mock the Claude client.
 - **Member 1 — Pricing engine (P1, P2, P3, B2)**
   - `types/quote.ts` — shared `QuoteInput`, `PriceResult`, `QuoteStatus` types from the requirements doc.
   - `config/pricing.ts` — starter pricing numbers (base RM 1,000, loadings, staff and revenue limits) in one place.
