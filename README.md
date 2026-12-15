@@ -1,6 +1,6 @@
 # Group8
 
-Minimal Next.js hackathon shell. No auth, no database — just the app UI so you can ship the main feature.
+Next.js hackathon app for café quotes and underwriting, with a local PostgreSQL schema.
 
 ## Setup
 
@@ -10,6 +10,28 @@ npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
+
+## Local PostgreSQL
+
+With Docker Desktop running, start the database from the project directory:
+
+```powershell
+docker compose up
+```
+
+Compose creates the database and applies pending Prisma migrations after PostgreSQL is healthy. The `migrate` service exits with code 0 when it finishes, and `db` keeps running. Use `docker compose up -d` for background mode and `docker compose logs migrate` to check the migration result.
+
+For the Next.js app, copy `.env.example` to `.env` if you do not already have one. The example uses the Compose password for local development. With a custom password, set the same value in `POSTGRES_PASSWORD` and `DATABASE_URL`, percent-encoding special characters in the URL. In DBeaver, use host `127.0.0.1`, port `5433`, database `group8`, username `group8`, and the configured password.
+
+After `git pull`, run `docker compose up -d` again to apply any newly committed migrations to your existing volume. If `prisma/schema.prisma` changed, run `npx prisma generate` to update the app client. Commit a new Prisma migration for schema changes or for shared data changes that must run on every database. Rows edited in DBeaver or by the app belong to that local database. To add the optional demo quotes, run the seed separately in PowerShell:
+
+```powershell
+Get-Content -Raw prisma/seed.sql | docker compose exec -T db psql -v ON_ERROR_STOP=1 -U group8 -d group8
+```
+
+With the app running, open `/api/health/database` to verify that Next.js can query the quote table. It returns `{"status":"ready"}` on success or HTTP 503 if the database or schema is unavailable.
+
+The schema stores the pricing result separately from the review decision so both remain available after purchase. The future API should enforce customer ownership and the `ADMIN` review role. It should write the purchase and set the quote to `BOUGHT` in one transaction.
 
 ## Scripts
 
