@@ -13,6 +13,11 @@ change.
 
 ## Completed
 
+- **Member 1 — Underwriter screens on PostgreSQL**
+  - `features/underwriter/data.ts` now reads referred quotes from the database and saves decisions there (mock cases removed).
+  - `repositories/quote.repository.ts` — `listUnderwriterCases`, `findQuoteByReference`, `recordDecision` (updates only while REFERRED, so two underwriters can't both decide a case).
+  - Decisions are recorded against the demo underwriter `underwriter@example.test` (ADMIN) until sign-in exists. Approvals store the note "Approved at the quoted price." because the database requires a review note.
+  - `prisma/seed.sql` adds six other cafés' referred cases (owner `cafes@example.test`) so the underwriter list has work in it.
 - **Member 1 — Questionnaire backend (PostgreSQL)**
   - Migration `20261215040000_quote_reference_and_cafe_name` — adds `referenceNumber` (customer reference Q-1100 and up) and `cafeName` to `Quote`.
   - `repositories/quote.repository.ts` — Prisma access for quotes, customer lookup and purchases (purchase + BOUGHT in one transaction).

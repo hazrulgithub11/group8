@@ -1,42 +1,112 @@
-import { createMockCases } from "@/features/underwriter/mock-cases";
+import "server-only";
+
 import type { QuoteCase } from "@/features/underwriter/types";
+import * as quotes from "@/repositories/quote.repository";
+import type { QuoteRecord } from "@/repositories/quote.repository";
 import type { Decision } from "@/schemas/decision.schema";
 import { applyDecision, DecisionError } from "@/services/decision.service";
+import { parseReference, toReference } from "@/services/quote.server";
+import type { PriceFactor } from "@/types/quote";
 
 /**
- * The only place the underwriter screens touch data.
- * Currently in-memory mock data that resets when the server restarts.
- * To go live, replace the three function bodies with repository calls.
+ * The only place the underwriter screens touch data: referred quotes and
+ * decisions in PostgreSQL. There is no sign-in yet, so every decision is
+ * recorded against the demo underwriter.
  */
-const store = globalThis as typeof globalThis & {
-  underwriterCases?: Map<string, QuoteCase>;
-};
+export const DEMO_UNDERWRITER_EMAIL = "underwriter@example.test";
 
-function cases(): Map<string, QuoteCase> {
-  store.underwriterCases ??= new Map(
-    createMockCases().map((quote) => [quote.id, quote]),
-  );
-  return store.underwriterCases;
+/** The database requires a note on every review; approvals have none on screen. */
+export const APPROVAL_NOTE = "Approved at the quoted price.";
+
+/** Maps a quote row to the case shape the underwriter screens use. */
+export function toQuoteCase(row: QuoteRecord): QuoteCase {
+  const price = Number(row.price);
+  const counterOffer =
+    row.counterOfferPrice === null ? null : Number(row.counterOfferPrice);
+  const finalPrice =
+    row.reviewDecision === "COUNTER_OFFERED"
+      ? counterOffer
+      : row.reviewDecision === "APPROVED"
+        ? price
+        : null;
+
+  return {
+    id: toReference(row.referenceNumber),
+    businessName: row.cafeName,
+    input: {
+      buildingType: row.buildingType,
+      staffCount: row.staffCount,
+      hasFryer: row.hasFryer,
+      annualRevenue: Number(row.annualRevenue),
+    },
+    result: {
+      decision: row.pricingDecision,
+      price,
+      factors: row.factors as PriceFactor[],
+      referReasons: row.referReasons,
+    },
+    status: row.status,
+    createdAt: (row.reviewRequestedAt ?? row.createdAt).toISOString(),
+    finalPrice,
+    underwriterNote:
+      row.reviewDecision === "APPROVED" && row.reviewNote === APPROVAL_NOTE
+        ? null
+        : row.reviewNote,
+    decidedAt: row.reviewedAt ? row.reviewedAt.toISOString() : null,
+  };
 }
 
 /** Cases waiting for an underwriter, plus those an underwriter has decided. */
 export async function listCases(): Promise<QuoteCase[]> {
-  return [...cases().values()].filter(
-    (quote) => quote.status === "REFERRED" || quote.decidedAt !== null,
-  );
+  const rows = await quotes.listUnderwriterCases();
+  return rows
+    .map(toQuoteCase)
+    .filter((quote) => quote.status === "REFERRED" || quote.decidedAt !== null);
 }
 
 export async function getCase(id: string): Promise<QuoteCase | null> {
-  return cases().get(id) ?? null;
+  const reference = parseReference(id);
+  if (reference === null) return null;
+  const row = await quotes.findQuoteByReference(reference);
+  // Only referred cases belong to the underwriter.
+  return row && row.pricingDecision === "REFER" ? toQuoteCase(row) : null;
 }
 
 export async function saveDecision(
   id: string,
   decision: Decision,
 ): Promise<QuoteCase> {
-  const quote = cases().get(id);
-  if (!quote) throw new DecisionError("This case could not be found.");
-  const updated = applyDecision(quote, decision);
-  cases().set(id, updated);
-  return updated;
+  const reference = parseReference(id);
+  const row =
+    reference === null ? null : await quotes.findQuoteByReference(reference);
+  if (!row || row.pricingDecision !== "REFER") {
+    throw new DecisionError("This case could not be found.");
+  }
+
+  // Runs the decision rules (status must be REFERRED, counter-offer must differ).
+  const decided = applyDecision(toQuoteCase(row), decision);
+  if (
+    decided.status !== "APPROVED" &&
+    decided.status !== "COUNTER_OFFERED" &&
+    decided.status !== "DECLINED"
+  ) {
+    throw new DecisionError("This decision could not be applied.");
+  }
+
+  const reviewer = await quotes.findOrCreateUser(
+    DEMO_UNDERWRITER_EMAIL,
+    "ADMIN",
+  );
+  const saved = await quotes.recordDecision(row.id, {
+    status: decided.status,
+    reviewerId: reviewer.id,
+    reviewNote: decided.underwriterNote ?? APPROVAL_NOTE,
+    counterOfferPrice:
+      decided.status === "COUNTER_OFFERED" ? decided.finalPrice : null,
+    reviewedAt: decided.decidedAt ? new Date(decided.decidedAt) : new Date(),
+  });
+  if (!saved) {
+    throw new DecisionError("This case is no longer waiting for a decision.");
+  }
+  return toQuoteCase(saved);
 }

@@ -72,3 +72,60 @@ export async function recordPurchase(
     });
   });
 }
+
+/** Finds a user by email, creating them with the given role on first use. */
+export async function findOrCreateUser(
+  email: string,
+  role: "CUSTOMER" | "ADMIN",
+): Promise<{ id: string }> {
+  return db.user.upsert({
+    where: { email },
+    update: {},
+    create: { email, role },
+    select: { id: true },
+  });
+}
+
+/** Referred cases, waiting or already decided by an underwriter. */
+export async function listUnderwriterCases(): Promise<QuoteRecord[]> {
+  return db.quote.findMany({
+    where: { pricingDecision: "REFER" },
+    orderBy: { createdAt: "asc" },
+    ...quoteWithPurchase,
+  });
+}
+
+export async function findQuoteByReference(
+  referenceNumber: number,
+): Promise<QuoteRecord | null> {
+  return db.quote.findUnique({
+    where: { referenceNumber },
+    ...quoteWithPurchase,
+  });
+}
+
+/**
+ * Saves an underwriter's decision. Only updates a quote that is still
+ * REFERRED, so two underwriters can't both decide the same case.
+ * Returns null when the case was no longer waiting.
+ */
+export async function recordDecision(
+  quoteId: string,
+  data: {
+    status: "APPROVED" | "COUNTER_OFFERED" | "DECLINED";
+    reviewerId: string;
+    reviewNote: string;
+    counterOfferPrice: number | null;
+    reviewedAt: Date;
+  },
+): Promise<QuoteRecord | null> {
+  const { count } = await db.quote.updateMany({
+    where: { id: quoteId, status: "REFERRED" },
+    data: { ...data, reviewDecision: data.status },
+  });
+  if (count === 0) return null;
+  return db.quote.findUniqueOrThrow({
+    where: { id: quoteId },
+    ...quoteWithPurchase,
+  });
+}
