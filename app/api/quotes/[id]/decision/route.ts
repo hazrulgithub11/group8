@@ -19,5 +19,5 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
 
   const quote = await recordDecision(admin.id, id, decision.data);
-  return quoteResponse(quote, "This referral has already been decided.");
+  return quoteResponse(quote, "The referral must be forwarded and may only be decided once.");
 }

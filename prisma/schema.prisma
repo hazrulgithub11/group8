@@ -10,6 +10,7 @@ datasource db {
 enum UserRole {
   CUSTOMER
   ADMIN
+  AGENT
 }
 
 enum BuildingType {
@@ -46,6 +47,7 @@ model User {
   adminSessions  AdminSession[]
   passwordHash   String?
   customerSessions CustomerSession[]
+  assignedQuotes Quote[] @relation("AgentAssignments")
 }
 
 model CustomerSession {
@@ -80,6 +82,11 @@ model Quote {
   referReasons        String[]        @default([])
   status              QuoteStatus
   reviewRequestedAt   DateTime?       @db.Timestamptz(3)
+  assignedAgentId     String?         @db.Uuid
+  assignedAgent       User?           @relation("AgentAssignments", fields: [assignedAgentId], references: [id], onDelete: Restrict)
+  agentAssignedAt     DateTime?       @db.Timestamptz(3)
+  agentNote           String?
+  forwardedAt         DateTime?       @db.Timestamptz(3)
   reviewerId          String?         @db.Uuid
   reviewer            User?           @relation("UnderwriterQuotes", fields: [reviewerId], references: [id], onDelete: Restrict)
   reviewDecision      ReviewDecision?
@@ -91,6 +98,7 @@ model Quote {
 
   @@index([customerId, createdAt])
   @@index([status, reviewRequestedAt])
+  @@index([assignedAgentId, agentAssignedAt])
 }
 
 model Purchase {

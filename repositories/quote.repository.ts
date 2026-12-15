@@ -4,7 +4,7 @@ import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { customer } from "@/lib/quote-data";
-import type { PriceResult, QuoteInput, ReviewDecision, SavedQuote } from "@/types/quote";
+import type { PriceResult, QuoteInput, ReviewDecision, SavedQuote, StaffCase } from "@/types/quote";
 
 type StoredQuote = Prisma.QuoteGetPayload<{ include: { purchase: true } }>;
 
@@ -23,6 +23,7 @@ function toSavedQuote(quote: StoredQuote): SavedQuote {
     createdAt: dateFormat.format(quote.createdAt),
     purchasedAt: quote.purchase ? dateFormat.format(quote.purchase.purchasedAt) : undefined,
     reviewRequestedAt: quote.reviewRequestedAt?.toISOString(),
+    forwardedAt: quote.forwardedAt?.toISOString(),
     reviewedAt: quote.reviewedAt?.toISOString(),
     reviewDecision: quote.reviewDecision ?? undefined,
     input: {
@@ -39,6 +40,15 @@ function toSavedQuote(quote: StoredQuote): SavedQuote {
     underwriterNote: quote.reviewNote ?? undefined,
     factors: factorList.parse(quote.factors),
     referReasons: quote.referReasons,
+  };
+}
+
+function toStaffCase(quote: StoredQuote): StaffCase {
+  return {
+    ...toSavedQuote(quote),
+    assignedAgentId: quote.assignedAgentId,
+    agentAssignedAt: quote.agentAssignedAt?.toISOString() ?? null,
+    agentNote: quote.agentNote,
   };
 }
 
@@ -86,28 +96,107 @@ const submittedReferral = {
   reviewRequestedAt: { not: null },
 } satisfies Prisma.QuoteWhereInput;
 
-export async function findPendingReferrals() {
+const waitingForAgent = { ...submittedReferral, status: "REFERRED", forwardedAt: null } satisfies Prisma.QuoteWhereInput;
+const underwriterReferral = { ...submittedReferral, forwardedAt: { not: null } } satisfies Prisma.QuoteWhereInput;
+
+export async function listAgents() {
+  return db.user.findMany({
+    where: { role: "AGENT" },
+    select: { id: true, email: true },
+    orderBy: { email: "asc" },
+  });
+}
+
+export async function listAgentIntake() {
   const quotes = await db.quote.findMany({
-    where: { ...submittedReferral, status: "REFERRED" },
+    where: waitingForAgent,
     orderBy: [{ reviewRequestedAt: "asc" }, { id: "asc" }],
     include: { purchase: true },
   });
-  return quotes.map(toSavedQuote);
+  return quotes.map(toStaffCase);
+}
+
+export async function assignReferral(id: string, agentId: string) {
+  return db.$transaction(async (transaction) => {
+    const agent = await transaction.user.findFirst({
+      where: { id: agentId, role: "AGENT" },
+      select: { id: true },
+    });
+    if (!agent) return "agent-not-found" as const;
+
+    await transaction.quote.updateMany({
+      where: {
+        ...waitingForAgent,
+        id,
+        OR: [{ assignedAgentId: null }, { assignedAgentId: { not: agentId } }],
+      },
+      data: { assignedAgentId: agentId, agentAssignedAt: new Date() },
+    });
+    const quote = await transaction.quote.findFirst({
+      where: { ...submittedReferral, id },
+      include: { purchase: true },
+    });
+    if (!quote) return null;
+    return quote.status === "REFERRED" && !quote.forwardedAt && quote.assignedAgentId === agentId
+      ? toStaffCase(quote) : "conflict";
+  });
+}
+
+export async function listAssignedReferrals(agentId: string) {
+  const quotes = await db.quote.findMany({
+    where: { ...waitingForAgent, assignedAgentId: agentId },
+    orderBy: [{ agentAssignedAt: "asc" }, { id: "asc" }],
+    include: { purchase: true },
+  });
+  return quotes.map(toStaffCase);
+}
+
+export async function findAssignedReferral(agentId: string, id: string) {
+  const quote = await db.quote.findFirst({
+    where: { ...submittedReferral, id, assignedAgentId: agentId },
+    include: { purchase: true },
+  });
+  return quote && toStaffCase(quote);
+}
+
+export async function forwardReferral(agentId: string, id: string, note: string) {
+  const assigned = { ...submittedReferral, id, assignedAgentId: agentId };
+  return db.$transaction(async (transaction) => {
+    const updated = await transaction.quote.updateMany({
+      where: { ...assigned, status: "REFERRED", forwardedAt: null },
+      data: { forwardedAt: new Date(), agentNote: note },
+    });
+    const quote = await transaction.quote.findFirst({
+      where: assigned,
+      include: { purchase: true },
+    });
+    if (!quote) return null;
+    return updated.count ? toStaffCase(quote) : "conflict";
+  });
+}
+
+export async function findPendingReferrals() {
+  const quotes = await db.quote.findMany({
+    where: { ...underwriterReferral, status: "REFERRED" },
+    orderBy: [{ forwardedAt: "asc" }, { id: "asc" }],
+    include: { purchase: true },
+  });
+  return quotes.map(toStaffCase);
 }
 
 export async function findReferral(id: string) {
   const quote = await db.quote.findFirst({
-    where: { ...submittedReferral, id },
+    where: { ...underwriterReferral, id },
     include: { purchase: true },
   });
-  return quote && toSavedQuote(quote);
+  return quote && toStaffCase(quote);
 }
 
 export async function recordDecision(reviewerId: string, id: string, decision: ReviewDecision) {
   const where = { ...submittedReferral, id };
   return db.$transaction(async (transaction) => {
     const updated = await transaction.quote.updateMany({
-      where: { ...where, status: "REFERRED" },
+      where: { ...where, status: "REFERRED", forwardedAt: { not: null } },
       data: {
         status: decision.action,
         reviewDecision: decision.action,

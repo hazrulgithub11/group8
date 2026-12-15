@@ -42,6 +42,7 @@ export type SavedQuote = {
   createdAt: string;
   purchasedAt?: string;
   reviewRequestedAt?: string;
+  forwardedAt?: string;
   reviewedAt?: string;
   reviewDecision?: ReviewDecision["action"];
   input: QuoteInput;
@@ -51,6 +52,12 @@ export type SavedQuote = {
   underwriterNote?: string;
   factors: PriceFactor[];
   referReasons: string[];
+};
+
+export type StaffCase = SavedQuote & {
+  assignedAgentId: string | null;
+  agentAssignedAt: string | null;
+  agentNote: string | null;
 };
 
 export type ReviewDecision =

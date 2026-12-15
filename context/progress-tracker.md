@@ -36,6 +36,11 @@ change.
   - Pending referrals can be approved, declined, or counter-offered once. The customer reads the same decision and note.
   - `docs/api.md` documents the requests and responses for both views.
 
+- **Agent API**
+  - Admins can assign submitted referrals to an agent before handoff.
+  - Agents can read their assigned cases and forward them with an internal note.
+  - The underwriter queue and decisions require a forwarded referral.
+
 ## In Progress
 
 - Member 4: underwriter screens, context files, README (U1, U2).

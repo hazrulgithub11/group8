@@ -35,6 +35,8 @@ With the app running, open `/api/health/database` to verify that Next.js can que
 
 For the local demo, run the optional seed to create the `underwriter@example.test` admin. Set `UNDERWRITER_EMAIL=underwriter@example.test` and a strong `UNDERWRITER_PASSWORD` of at least 16 characters in your private `.env`. Restart Next.js after editing it. This is a single configured demo login backed by the database role. See the [API reference](docs/api.md) for the login, queue, detail, decision, and customer endpoints.
 
+The same seed creates `agent@example.test`. Set `AGENT_EMAIL=agent@example.test` and a strong `AGENT_PASSWORD` of at least 16 characters in `.env` to enable the local agent login. Admins assign cases from intake. The assigned agent forwards them with a note before an underwriter can decide.
+
 ## Scripts
 
 - `npm run dev` — local development

@@ -20,7 +20,7 @@ Registration accepts passwords from 15 to 128 characters and normalizes email ad
 | `POST /api/quotes` | Validates and prices the questionnaire, saves a quote, and returns it with HTTP 201. A new browser gets a guest session cookie. |
 | `GET /api/quotes` | Lists quotes owned by the current customer or guest, newest first. Returns an empty array for a new guest. |
 | `GET /api/quotes/{id}` | Returns one owned quote, including the underwriter decision and note when available. Missing and other customers' quotes return 404. |
-| `POST /api/quotes/{id}/review` | Submits a referred quote to the underwriter queue. Repeating the request preserves its original submission time. Returns 409 for an owned quote that cannot be referred. |
+| `POST /api/quotes/{id}/review` | Submits a referred quote to agent intake. Repeating the request preserves its original submission time. Returns 409 for an owned quote that cannot be referred. |
 | `POST /api/quotes/{id}/buy` | Records a purchase for a quoted, approved, or counter-offered case and returns the quote as `BOUGHT`. Repeated requests return the existing purchase. A pending or declined quote returns 409. |
 
 Example questionnaire body:
@@ -29,17 +29,32 @@ Example questionnaire body:
 {"buildingType":"WOOD","staffCount":3,"hasFryer":true,"annualRevenue":200000}
 ```
 
+## Agent intake and handoff
+
+| Request | Access | What it does |
+| --- | --- | --- |
+| `POST /api/agent/session` | Agent credentials | Accepts `{"email":"agent@example.test","password":"…"}` and creates a separate agent session. |
+| `GET /api/agent/session` / `DELETE /api/agent/session` | Agent session | Reads the current agent identity or signs out and revokes the session. |
+| `GET /api/agent/intake` | Admin | Lists submitted referrals that have yet to be forwarded, including any existing assignment. |
+| `GET /api/agent/users` | Admin | Lists agent IDs and emails for case assignment. |
+| `POST /api/quotes/{id}/assignment` | Admin | Assigns or reassigns a submitted referral with `{"agentId":"<UUID>"}`. Sending the same agent ID again keeps the original assignment time. |
+| `GET /api/agent/cases` | Agent | Lists the signed-in agent's pending assignments. |
+| `GET /api/agent/cases/{id}` | Assigned agent | Reads the case, questionnaire, estimate, and referral reasons. It remains accessible to that agent after forwarding. |
+| `POST /api/agent/cases/{id}/forward` | Assigned agent | Sends the case to underwriting with `{"note":"Fryer protection confirmed."}`. The note is required and visible to staff. |
+
+Staff records include `assignedAgentId`, `agentAssignedAt`, `agentNote`, and `forwardedAt` where applicable. Customers can see when their case was forwarded. The internal agent note stays within the staff endpoints. A wrong role returns 403. An agent accessing another agent's case gets 404. Reassigning or forwarding a case after handoff returns 409.
+
 ## Underwriter
 
 | Request | What it does |
 | --- | --- |
 | `POST /api/underwriter/session` | Accepts `{"email":"underwriter@example.test","password":"…"}`, verifies the configured credentials and PostgreSQL `ADMIN` role, then returns `{"status":"signed-in"}` and sets an eight-hour session cookie. Invalid credentials return 401. Missing local configuration returns 503. |
 | `DELETE /api/underwriter/session` | Revokes the session and returns `{"status":"signed-out"}`. |
-| `GET /api/quotes?status=REFERRED` | Lists pending, submitted referrals, oldest first. A newly priced referral enters the queue only after the customer requests review. |
-| `GET /api/quotes/{id}?view=underwriter` | Returns a submitted referral, including its questionnaire, indicative price, pricing factors, referral reasons, and any recorded decision. Decided cases remain available by ID. |
-| `POST /api/quotes/{id}/decision` | Approves, declines, or counter-offers on a pending submitted referral and returns the updated quote. |
+| `GET /api/quotes?status=REFERRED` | Lists pending referrals forwarded by agents, in handoff order. |
+| `GET /api/quotes/{id}?view=underwriter` | Returns a forwarded referral, including its questionnaire, indicative price, pricing factors, referral reasons, staff note, and any recorded decision. Decided cases remain available by ID. |
+| `POST /api/quotes/{id}/decision` | Approves, declines, or counter-offers on a forwarded referral and returns the updated quote. |
 
-Queue, referral detail, and decision requests return 403 without an active admin session. An invalid ID, missing quote, or quote that has never been submitted for review returns 404 on the underwriter detail and decision endpoints. A second decision on the same referral returns 409.
+Queue, referral detail, and decision requests return 403 without an active admin session. An invalid or missing referral returns 404. An unforwarded case returns 404 on underwriter detail and 409 on a decision if the case was already submitted by the customer. A second decision on the same referral returns 409.
 
 Examples for the decision body:
 
