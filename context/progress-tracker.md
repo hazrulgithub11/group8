@@ -13,6 +13,12 @@ change.
 
 ## Completed
 
+- **Member 1 — Questionnaire backend (PostgreSQL)**
+  - Migration `20261215040000_quote_reference_and_cafe_name` — adds `referenceNumber` (customer reference Q-1100 and up) and `cafeName` to `Quote`.
+  - `repositories/quote.repository.ts` — Prisma access for quotes, customer lookup and purchases (purchase + BOUGHT in one transaction).
+  - `services/quote.server.ts` — create (prices with the pricing engine, saves QUOTED or REFERRED), list, get by reference, buy (QUOTED, APPROVED or COUNTER_OFFERED, at the counter-offer price if any). No sign-in yet: acts as the demo customer `mia@example.test`.
+  - API: `GET/POST /api/quotes`, `GET /api/quotes/[id]`, `POST /api/quotes/[id]/buy`.
+  - `services/quoteService.ts` now calls the API, so the customer screens read and write PostgreSQL with no screen changes.
 - **Member 1 — Underwriter summary agent (Claude Haiku 5.5)**
   - `services/underwriter-summary.service.ts` — `summarizeForUnderwriter` sends the answers, the pricing result and the customer chat to `claude-haiku-5-5` (structured output, low effort) and returns an `UnderwriterBrief`.
   - `schemas/underwriter-summary.schema.ts` — request schema (answers + chat) and the brief schema (headline, risk flags, mitigations, open questions, suggested action).

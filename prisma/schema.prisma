@@ -38,35 +38,37 @@ enum ReviewDecision {
 }
 
 model User {
-  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  email          String    @unique
-  role           UserRole  @default(CUSTOMER)
-  quotes         Quote[]   @relation("CustomerQuotes")
-  reviewedQuotes Quote[]   @relation("UnderwriterQuotes")
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email          String   @unique
+  role           UserRole @default(CUSTOMER)
+  quotes         Quote[]  @relation("CustomerQuotes")
+  reviewedQuotes Quote[]  @relation("UnderwriterQuotes")
 }
 
 model Quote {
-  id                  String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  customerId          String          @db.Uuid
-  customer            User            @relation("CustomerQuotes", fields: [customerId], references: [id], onDelete: Restrict)
-  buildingType        BuildingType
-  staffCount          Int
-  hasFryer            Boolean
-  annualRevenue       Decimal         @db.Decimal(14, 2)
-  pricingDecision     PricingDecision
-  price               Decimal         @db.Decimal(14, 2)
-  factors             Json            @default("[]")
-  referReasons        String[]        @default([])
-  status              QuoteStatus
-  reviewRequestedAt   DateTime?       @db.Timestamptz(3)
-  reviewerId          String?         @db.Uuid
-  reviewer            User?           @relation("UnderwriterQuotes", fields: [reviewerId], references: [id], onDelete: Restrict)
-  reviewDecision      ReviewDecision?
-  reviewNote          String?
-  counterOfferPrice   Decimal?        @db.Decimal(14, 2)
-  reviewedAt          DateTime?       @db.Timestamptz(3)
-  purchase            Purchase?
-  createdAt           DateTime        @default(now()) @db.Timestamptz(3)
+  id                String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  referenceNumber   Int             @unique @default(autoincrement())
+  cafeName          String          @default("Neighbourhood Café")
+  customerId        String          @db.Uuid
+  customer          User            @relation("CustomerQuotes", fields: [customerId], references: [id], onDelete: Restrict)
+  buildingType      BuildingType
+  staffCount        Int
+  hasFryer          Boolean
+  annualRevenue     Decimal         @db.Decimal(14, 2)
+  pricingDecision   PricingDecision
+  price             Decimal         @db.Decimal(14, 2)
+  factors           Json            @default("[]")
+  referReasons      String[]        @default([])
+  status            QuoteStatus
+  reviewRequestedAt DateTime?       @db.Timestamptz(3)
+  reviewerId        String?         @db.Uuid
+  reviewer          User?           @relation("UnderwriterQuotes", fields: [reviewerId], references: [id], onDelete: Restrict)
+  reviewDecision    ReviewDecision?
+  reviewNote        String?
+  counterOfferPrice Decimal?        @db.Decimal(14, 2)
+  reviewedAt        DateTime?       @db.Timestamptz(3)
+  purchase          Purchase?
+  createdAt         DateTime        @default(now()) @db.Timestamptz(3)
 
   @@index([customerId, createdAt])
   @@index([status, reviewRequestedAt])
