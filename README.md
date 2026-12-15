@@ -39,3 +39,4 @@ The schema stores the pricing result separately from the review decision so both
 - `npm run build` — production build
 - `npm run lint` — ESLint
 - `npm run typecheck` — TypeScript check
+- `npm test` — Vitest unit tests
