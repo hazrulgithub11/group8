@@ -1,4 +1,5 @@
-import type { PriceResult, QuoteInput, QuoteStatus } from "@/types/quote";
+import { priceQuote } from "@/services/pricing.service";
+import type { QuoteInput, QuoteStatus } from "@/types/quote";
 
 export type SavedQuote = {
   id: string;
@@ -14,48 +15,7 @@ export type SavedQuote = {
   referReasons: string[];
 };
 
-export const BASE_PRICE = 1000;
-const MID_REVENUE_LIMIT = 250_000;
-const HIGH_REVENUE_LIMIT = 1_000_000;
-const MID_STAFF_LIMIT = 5;
-const HIGH_STAFF_LIMIT = 15;
 const DEFAULT_CAFE = "Neighbourhood Café";
-
-const pct = (percent: number) => (BASE_PRICE * percent) / 100;
-
-/** Display-only mock pricing. Real pricing lives in the backend. */
-export function priceQuote(input: QuoteInput): PriceResult {
-  const factors: PriceResult["factors"] = [];
-  const referReasons: string[] = [];
-  const isWood = input.buildingType === "WOOD";
-
-  if (isWood) factors.push({ label: "Wooden building", amount: pct(25) });
-  if (input.hasFryer) factors.push({ label: "Kitchen with a fryer", amount: pct(20) });
-  if (isWood && input.hasFryer) referReasons.push("Fryer in a wooden building");
-
-  if (input.staffCount > HIGH_STAFF_LIMIT) {
-    factors.push({ label: `Staff over ${HIGH_STAFF_LIMIT}`, amount: pct(10) });
-    referReasons.push(`More than ${HIGH_STAFF_LIMIT} staff`);
-  } else if (input.staffCount > MID_STAFF_LIMIT) {
-    factors.push({ label: `Staff ${MID_STAFF_LIMIT + 1} to ${HIGH_STAFF_LIMIT}`, amount: pct(10) });
-  }
-
-  if (input.annualRevenue > HIGH_REVENUE_LIMIT) {
-    factors.push({ label: "Revenue over RM 1,000,000", amount: pct(15) });
-    referReasons.push("Yearly revenue over RM 1,000,000");
-  } else if (input.annualRevenue > MID_REVENUE_LIMIT) {
-    factors.push({ label: "Revenue RM 250,001 to 1,000,000", amount: pct(15) });
-  }
-
-  const price = factors.reduce((sum, f) => sum + f.amount, BASE_PRICE);
-
-  return {
-    decision: referReasons.length > 0 ? "REFER" : "AUTO_QUOTE",
-    price,
-    factors,
-    referReasons,
-  };
-}
 
 function delay(ms = 280): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));

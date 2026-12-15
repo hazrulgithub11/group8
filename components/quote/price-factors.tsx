@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatRM } from "@/lib/quote-data";
-import { BASE_PRICE } from "@/services/quoteService";
+import { pricingConfig } from "@/config/pricing";
 
 export function PriceFactors({
   factors,
@@ -28,7 +28,7 @@ export function PriceFactors({
         <dl className="mt-3 space-y-1.5 text-sm">
           <div className="flex justify-between gap-3">
             <dt className="text-muted-foreground">Base price</dt>
-            <dd className="tabular-nums">{formatRM(BASE_PRICE)}</dd>
+            <dd className="tabular-nums">{formatRM(pricingConfig.basePrice)}</dd>
           </div>
           {factors.map((f) => (
             <div key={f.label} className="flex justify-between gap-3">
