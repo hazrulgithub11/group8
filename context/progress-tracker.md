@@ -13,6 +13,11 @@ change.
 
 ## Completed
 
+- **Member 1 — Underwriter summary agent (Claude Haiku 5.5)**
+  - `services/underwriter-summary.service.ts` — `summarizeForUnderwriter` sends the answers, the pricing result and the customer chat to `claude-haiku-5-5` (structured output, low effort) and returns an `UnderwriterBrief`.
+  - `schemas/underwriter-summary.schema.ts` — request schema (answers + chat) and the brief schema (headline, risk flags, mitigations, open questions, suggested action).
+  - `app/api/underwriter-summary/route.ts` — `POST /api/underwriter-summary`; 400 on bad input, 409 for auto-quoted cases, 502/503 when Claude is unavailable.
+  - Needs `ANTHROPIC_API_KEY` in `.env`. Tests mock the Claude client.
 - **Member 1 — Pricing engine (P1, P2, P3, B2)**
   - `types/quote.ts` — shared `QuoteInput`, `PriceResult`, `QuoteStatus` types from the requirements doc.
   - `config/pricing.ts` — starter pricing numbers (base RM 1,000, loadings, staff and revenue limits) in one place.
@@ -26,6 +31,10 @@ change.
   - `/quote/new` — validated questionnaire, Get quote → createQuote → detail.
   - `/quote/[id]` — status branches, StatusChip, PriceCard, ConfirmSheet, factors, buy toast.
   - Vitest + Testing Library: form blocks empty submit; status actions; buy → BOUGHT.
+- **Member 4 — Underwriter screens (U1, U2), on mock data**
+  - `app/underwriter/` — case list and case page with answers, refer reasons, price breakdown, and decision form. Uses the shared customer theme.
+  - `services/decision.service.ts`, `schemas/decision.schema.ts` — decision rules and risk level, tested in `tests/unit/decision.service.test.ts`.
+  - `features/underwriter/data.ts` — the only data access for these screens; in-memory until the quote repository is ready.
 
 - **Member 2 — Customer quote persistence (A1, A4)**
   - PostgreSQL-backed create, list, detail, request-review, and purchase routes.
@@ -44,6 +53,8 @@ change.
 
 ## In Progress
 
+- Member 2: Prisma quote table, repository, API routes (A1, A3, A4).
+- Member 3: customer screens (C1, C2, A2).
 - Member 4: underwriter screens, context files, README (U1, U2).
 
 ## Next Up
@@ -54,7 +65,6 @@ change.
 
 - Pricing numbers are team placeholders; confirm them and record them in `context/project-overview.md` (Member 4).
 - Premium cover (B3) is 1.5 times Basic; decide whether that multiplier lives in `config/pricing.ts` when B3 is built.
-- Branding: "Café Cover" / "G8" monogram — confirm the final name.
 
 ## Architecture Decisions
 
