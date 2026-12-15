@@ -1,3 +1,7 @@
+import { MessageCircle } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { CaseChat } from "@/features/underwriter/components/case-chat";
 import { DecisionForm } from "@/features/underwriter/components/decision-form";
 import { DecisionOutcome } from "@/features/underwriter/components/decision-outcome";
 import { PriceSteps } from "@/features/underwriter/components/price-steps";
@@ -39,6 +43,11 @@ export function CaseReview({
           >
             {quote.businessName}
           </h2>
+          <Button asChild variant="outline" size="sm" className="mt-3">
+            <a href="#case-chat">
+              <MessageCircle aria-hidden="true" /> Chat with the agent
+            </a>
+          </Button>
         </div>
         <div className="flex flex-wrap items-start gap-2">
           <RiskLabel level={getRiskLevel(quote.result)} />
@@ -93,6 +102,12 @@ export function CaseReview({
           <h3 className="mb-3 text-sm font-semibold">Why this price?</h3>
           <PriceSteps result={quote.result} />
         </section>
+
+        <CaseChat
+          key={`chat-${quote.id}`}
+          caseId={quote.id}
+          role="UNDERWRITER"
+        />
 
         {waiting ? (
           <DecisionForm
