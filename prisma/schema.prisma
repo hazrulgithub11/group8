@@ -43,6 +43,27 @@ model User {
   role           UserRole  @default(CUSTOMER)
   quotes         Quote[]   @relation("CustomerQuotes")
   reviewedQuotes Quote[]   @relation("UnderwriterQuotes")
+  adminSessions  AdminSession[]
+  passwordHash   String?
+  customerSessions CustomerSession[]
+}
+
+model CustomerSession {
+  tokenHash String   @id
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@index([expiresAt])
+}
+
+model AdminSession {
+  tokenHash String   @id
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@index([expiresAt])
 }
 
 model Quote {

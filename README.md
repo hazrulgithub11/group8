@@ -31,7 +31,9 @@ Get-Content -Raw prisma/seed.sql | docker compose exec -T db psql -v ON_ERROR_ST
 
 With the app running, open `/api/health/database` to verify that Next.js can query the quote table. It returns `{"status":"ready"}` on success or HTTP 503 if the database or schema is unavailable.
 
-The schema stores the pricing result separately from the review decision so both remain available after purchase. The future API should enforce customer ownership and the `ADMIN` review role. It should write the purchase and set the quote to `BOUGHT` in one transaction.
+## Underwriter API
+
+For the local demo, run the optional seed to create the `underwriter@example.test` admin. Set `UNDERWRITER_EMAIL=underwriter@example.test` and a strong `UNDERWRITER_PASSWORD` of at least 16 characters in your private `.env`. Restart Next.js after editing it. This is a single configured demo login backed by the database role. See the [API reference](docs/api.md) for the login, queue, detail, decision, and customer endpoints.
 
 ## Scripts
 

@@ -13,7 +13,7 @@ export const statusMeta: Record<
   { label: string; tone: StatusTone }
 > = {
   QUOTED: { label: "Ready to buy", tone: "ready" },
-  REFERRED: { label: "With underwriter", tone: "amber" },
+  REFERRED: { label: "Needs review", tone: "amber" },
   APPROVED: { label: "Approved", tone: "ready" },
   COUNTER_OFFERED: { label: "New price offered", tone: "blue" },
   DECLINED: { label: "Declined", tone: "grey" },

@@ -1,0 +1,155 @@
+import "server-only";
+
+import type { Prisma } from "@prisma/client";
+import { z } from "zod";
+import { db } from "@/lib/db";
+import { customer } from "@/lib/quote-data";
+import type { PriceResult, QuoteInput, ReviewDecision, SavedQuote } from "@/types/quote";
+
+type StoredQuote = Prisma.QuoteGetPayload<{ include: { purchase: true } }>;
+
+const factorList = z.array(z.object({ label: z.string(), amount: z.number() }));
+const dateFormat = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "Asia/Kuala_Lumpur",
+});
+
+function toSavedQuote(quote: StoredQuote): SavedQuote {
+  return {
+    id: quote.id,
+    cafeName: customer.cafeName,
+    createdAt: dateFormat.format(quote.createdAt),
+    purchasedAt: quote.purchase ? dateFormat.format(quote.purchase.purchasedAt) : undefined,
+    reviewRequestedAt: quote.reviewRequestedAt?.toISOString(),
+    reviewedAt: quote.reviewedAt?.toISOString(),
+    reviewDecision: quote.reviewDecision ?? undefined,
+    input: {
+      buildingType: quote.buildingType,
+      staffCount: quote.staffCount,
+      hasFryer: quote.hasFryer,
+      annualRevenue: quote.annualRevenue.toNumber(),
+    },
+    status: quote.status,
+    price: quote.price.toNumber(),
+    underwriterPrice: quote.purchase?.price.toNumber()
+      ?? quote.counterOfferPrice?.toNumber()
+      ?? (quote.reviewDecision === "APPROVED" ? quote.price.toNumber() : undefined),
+    underwriterNote: quote.reviewNote ?? undefined,
+    factors: factorList.parse(quote.factors),
+    referReasons: quote.referReasons,
+  };
+}
+
+export async function insertQuote(email: string, input: QuoteInput, result: PriceResult) {
+  const user = await db.user.upsert({
+    where: { email },
+    create: { email },
+    update: {},
+    select: { id: true },
+  });
+  const quote = await db.quote.create({
+    data: {
+      ...input,
+      customerId: user.id,
+      pricingDecision: result.decision,
+      status: result.decision === "AUTO_QUOTE" ? "QUOTED" : "REFERRED",
+      price: result.price,
+      factors: result.factors,
+      referReasons: result.referReasons,
+    },
+    include: { purchase: true },
+  });
+  return toSavedQuote(quote);
+}
+
+export async function findQuotes(email: string) {
+  const quotes = await db.quote.findMany({
+    where: { customer: { email } },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    include: { purchase: true },
+  });
+  return quotes.map(toSavedQuote);
+}
+
+export async function findQuote(email: string, id: string) {
+  const quote = await db.quote.findFirst({
+    where: { id, customer: { email } },
+    include: { purchase: true },
+  });
+  return quote && toSavedQuote(quote);
+}
+
+const submittedReferral = {
+  pricingDecision: "REFER",
+  reviewRequestedAt: { not: null },
+} satisfies Prisma.QuoteWhereInput;
+
+export async function findPendingReferrals() {
+  const quotes = await db.quote.findMany({
+    where: { ...submittedReferral, status: "REFERRED" },
+    orderBy: [{ reviewRequestedAt: "asc" }, { id: "asc" }],
+    include: { purchase: true },
+  });
+  return quotes.map(toSavedQuote);
+}
+
+export async function findReferral(id: string) {
+  const quote = await db.quote.findFirst({
+    where: { ...submittedReferral, id },
+    include: { purchase: true },
+  });
+  return quote && toSavedQuote(quote);
+}
+
+export async function recordDecision(reviewerId: string, id: string, decision: ReviewDecision) {
+  const where = { ...submittedReferral, id };
+  return db.$transaction(async (transaction) => {
+    const updated = await transaction.quote.updateMany({
+      where: { ...where, status: "REFERRED" },
+      data: {
+        status: decision.action,
+        reviewDecision: decision.action,
+        reviewerId,
+        reviewNote: decision.note,
+        counterOfferPrice: decision.action === "COUNTER_OFFERED" ? decision.price : null,
+        reviewedAt: new Date(),
+      },
+    });
+    const quote = await transaction.quote.findFirst({ where, include: { purchase: true } });
+    if (!quote) return null;
+    return updated.count ? toSavedQuote(quote) : "conflict";
+  });
+}
+
+export async function markReviewRequested(email: string, id: string) {
+  const where = { id, customer: { email } };
+  return db.$transaction(async (transaction) => {
+    await transaction.quote.updateMany({
+      where: { ...where, status: "REFERRED", reviewRequestedAt: null },
+      data: { reviewRequestedAt: new Date() },
+    });
+    const quote = await transaction.quote.findFirst({ where, include: { purchase: true } });
+    if (!quote) return null;
+    return quote.reviewRequestedAt ? toSavedQuote(quote) : "conflict";
+  });
+}
+
+export async function recordPurchase(email: string, id: string) {
+  const where = { id, customer: { email } };
+  return db.$transaction(async (transaction) => {
+    const updated = await transaction.quote.updateMany({
+      where: { ...where, status: { in: ["QUOTED", "APPROVED", "COUNTER_OFFERED"] } },
+      data: { status: "BOUGHT" },
+    });
+    const quote = await transaction.quote.findFirst({ where, include: { purchase: true } });
+    if (!quote) return null;
+    if (updated.count === 0) return quote.purchase ? toSavedQuote(quote) : "conflict";
+
+    const purchase = await transaction.purchase.create({
+      data: { quoteId: id, price: quote.counterOfferPrice ?? quote.price },
+    });
+    return toSavedQuote({ ...quote, purchase });
+  });
+}

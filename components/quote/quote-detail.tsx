@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import Link from "next/link";
 import { MessageSquareQuote, ShieldCheck } from "lucide-react";
 import { formatRM } from "@/lib/quote-data";
-import { buyQuote, payablePrice, type SavedQuote } from "@/services/quoteService";
+import { buyQuote, payablePrice, requestReview, type SavedQuote } from "@/services/quoteService";
 import { BackToHome } from "./back-to-home";
 import { ConfirmSheet } from "./confirm-sheet";
 import { PriceCard } from "./price-card";
@@ -30,6 +30,8 @@ export function QuoteDetail({ initialQuote }: { initialQuote: SavedQuote }) {
   const [confirming, setConfirming] = useState(false);
   const [toastOpen, setToastOpen] = useState(false);
   const [buyError, setBuyError] = useState<string | null>(null);
+  const [requesting, setRequesting] = useState(false);
+  const [reviewError, setReviewError] = useState(false);
 
   const amount = payablePrice(quote);
   const closeToast = useCallback(() => setToastOpen(false), []);
@@ -46,6 +48,18 @@ export function QuoteDetail({ initialQuote }: { initialQuote: SavedQuote }) {
       setBuyError("We could not complete the purchase. Please try again.");
     } finally {
       setConfirming(false);
+    }
+  }
+
+  async function submitReview() {
+    setRequesting(true);
+    setReviewError(false);
+    try {
+      setQuote(await requestReview(quote.id));
+    } catch {
+      setReviewError(true);
+    } finally {
+      setRequesting(false);
     }
   }
 
@@ -120,6 +134,23 @@ export function QuoteDetail({ initialQuote }: { initialQuote: SavedQuote }) {
         )}
 
         <div className="flex flex-col gap-2.5 pt-1">
+          {quote.status === "REFERRED" && (
+            quote.reviewRequestedAt ? (
+              <p role="status" className="text-sm text-muted-foreground">Review requested.</p>
+            ) : (
+              <button
+                type="button"
+                disabled={requesting}
+                onClick={submitReview}
+                className="w-full rounded-full bg-brand py-3.5 font-semibold text-white disabled:opacity-50"
+              >
+                {requesting ? "Requesting…" : "Request review"}
+              </button>
+            )
+          )}
+          {reviewError && (
+            <p role="alert" className="text-sm text-destructive">Could not request a review. Try again.</p>
+          )}
           {(quote.status === "QUOTED" || quote.status === "APPROVED") && (
             <button
               type="button"

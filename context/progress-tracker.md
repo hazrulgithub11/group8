@@ -5,11 +5,11 @@ change.
 
 ## Current Phase
 
-- Merging customer screens (Member 3) onto main with the pricing engine (Member 1).
+- Connecting the customer screens to the shared PostgreSQL quote model.
 
 ## Current Goal
 
-- Wire real API into `services/quoteService.ts` when Member 2 is ready; then underwriter screens (Member 4).
+- Integrate the underwriter screens with the completed admin API.
 
 ## Completed
 
@@ -22,14 +22,22 @@ change.
 
 - **Member 3 — Customer screens (C1, C2, A2, A4)**
   - Theme tokens and Figtree; Home hub with Get quote + Your quotes list.
-  - `services/quoteService.ts` — in-memory create/get/list/buy, one seed per status (screens call only this file).
+  - `services/quoteService.ts` — HTTP client for the existing customer screens.
   - `/quote/new` — validated questionnaire, Get quote → createQuote → detail.
   - `/quote/[id]` — status branches, StatusChip, PriceCard, ConfirmSheet, factors, buy toast.
   - Vitest + Testing Library: form blocks empty submit; status actions; buy → BOUGHT.
 
+- **Member 2 — Customer quote persistence (A1, A4)**
+  - PostgreSQL-backed create, list, detail, request-review, and purchase routes.
+  - Guest ownership uses an opaque browser cookie. Purchase writes the status and purchase row in a single transaction.
+
+- **Member 2 — Underwriter API (A3, U1, U2)**
+  - Database-backed admin sessions and role checks for the pending queue, referral detail, and decisions.
+  - Pending referrals can be approved, declined, or counter-offered once. The customer reads the same decision and note.
+  - `docs/api.md` documents the requests and responses for both views.
+
 ## In Progress
 
-- Member 2: Prisma quote table, repository, API routes (A1, A3, A4).
 - Member 4: underwriter screens, context files, README (U1, U2).
 
 ## Next Up
@@ -49,7 +57,7 @@ change.
 - Percentages apply to the base price (not compounded), per the requirements doc.
 - A referred case still gets an indicative price and all its factors, so the underwriter sees the full picture.
 - API routes must validate input with `parseQuoteInput` before calling `priceQuote`.
-- Customer screens call only `quoteService` (async). Real API replaces that one file later; pricing comes from `pricing.service`.
+- Customer screens use the HTTP client in `quoteService.ts`. API handlers validate input and delegate to the server pricing service and quote repository.
 
 ## Session Notes
 
