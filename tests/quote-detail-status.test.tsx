@@ -1,9 +1,10 @@
 /** @vitest-environment jsdom */
 import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { QuoteDetail } from "@/components/quote/quote-detail";
-import type { SavedQuote } from "@/services/quoteService";
+import { requestReview, type SavedQuote } from "@/services/quoteService";
 import type { QuoteStatus } from "@/types/quote";
 
 vi.mock("@/services/quoteService", async (importOriginal) => {
@@ -11,6 +12,7 @@ vi.mock("@/services/quoteService", async (importOriginal) => {
   return {
     ...actual,
     buyQuote: vi.fn(),
+    requestReview: vi.fn(),
   };
 });
 
@@ -47,6 +49,22 @@ describe("QuoteDetail status actions", () => {
     expect(screen.getByText(/expert check/i)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Buy cover for/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Buy at new price/i })).not.toBeInTheDocument();
+  });
+
+  it("shows the submitted state after a customer requests a review", async () => {
+    const user = userEvent.setup();
+    const quote = makeQuote("REFERRED");
+    vi.mocked(requestReview).mockResolvedValue({
+      ...quote,
+      reviewRequestedAt: "2026-12-15T00:00:00.000Z",
+    });
+    render(<QuoteDetail initialQuote={quote} />);
+
+    await user.click(screen.getByRole("button", { name: "Request review" }));
+
+    expect(requestReview).toHaveBeenCalledWith(quote.id);
+    expect(await screen.findByText("Review requested.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Request review" })).not.toBeInTheDocument();
   });
 
   it("APPROVED shows Buy", () => {

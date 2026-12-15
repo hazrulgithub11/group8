@@ -3,7 +3,8 @@ BEGIN;
 
 INSERT INTO "User" ("email", "role") VALUES
     ('mia@example.test', 'CUSTOMER'),
-    ('underwriter@example.test', 'ADMIN')
+    ('underwriter@example.test', 'ADMIN'),
+    ('agent@example.test', 'AGENT')
 ON CONFLICT ("email") DO NOTHING;
 
 INSERT INTO "Quote" (
