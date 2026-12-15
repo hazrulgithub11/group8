@@ -13,22 +13,24 @@ import type { QuoteCase } from "@/features/underwriter/types";
 import { getRiskLevel } from "@/services/decision.service";
 
 const COLUMNS =
-  "md:grid md:grid-cols-[1.4fr_1.5fr_7rem_6rem_9rem_1.25rem] md:items-center md:gap-5";
+  "md:grid md:grid-cols-[1.3fr_1.4fr_7rem_6rem_8.5rem_1rem] md:items-center md:gap-4";
 
 export function CaseTable({
   cases,
   view,
+  now,
 }: {
   cases: QuoteCase[];
   view: "waiting" | "decided";
+  now: number;
 }) {
   const waiting = view === "waiting";
 
   return (
-    <div>
+    <div className="-mx-4">
       <div
         aria-hidden="true"
-        className={`hidden px-5 pb-2 text-xs text-muted-foreground sm:px-7 ${COLUMNS}`}
+        className={`hidden bg-panel px-4 py-2 text-xs font-medium text-muted-foreground ${COLUMNS}`}
       >
         <span>Business</span>
         <span>Why it was referred</span>
@@ -39,18 +41,18 @@ export function CaseTable({
         <span className="text-right">{waiting ? "Waiting" : "Decision"}</span>
         <span />
       </div>
-      <ul className="divide-y border-t">
+      <ul className="divide-y border-t md:border-t-0">
         {cases.map((quote) => (
           <li key={quote.id}>
             <Link
               href={`/underwriter/${quote.id}`}
-              className={`group relative flex flex-col items-start gap-2 px-5 py-5 transition outline-none hover:bg-panel sm:px-7 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset ${COLUMNS}`}
+              className={`group relative flex flex-col items-start gap-1.5 px-4 py-3 text-sm outline-none hover:bg-panel focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset ${COLUMNS}`}
             >
               <span className="min-w-0">
                 <span className="block font-semibold break-words group-hover:text-brand">
                   {quote.businessName}
                 </span>
-                <span className="block text-sm text-muted-foreground">
+                <span className="block text-xs text-muted-foreground">
                   {describeBusiness(quote.input)}
                 </span>
               </span>
@@ -65,7 +67,7 @@ export function CaseTable({
                 <span className="sr-only">Risk: </span>
                 <RiskLabel level={getRiskLevel(quote.result)} />
               </span>
-              <span className="text-lg font-bold tabular-nums md:text-right">
+              <span className="font-semibold tabular-nums md:text-right">
                 <span className="text-sm font-normal text-muted-foreground md:sr-only">
                   {waiting ? "Suggested price " : "Final price "}
                 </span>
@@ -81,7 +83,7 @@ export function CaseTable({
                     <span className="text-muted-foreground md:sr-only">
                       Waiting{" "}
                     </span>
-                    {formatWaiting(quote.createdAt)}
+                    {formatWaiting(quote.createdAt, now)}
                   </>
                 ) : (
                   <>
@@ -96,7 +98,7 @@ export function CaseTable({
               </span>
               <ChevronRight
                 aria-hidden="true"
-                className="absolute top-5 right-4 size-5 text-muted-foreground group-hover:text-brand md:static"
+                className="absolute top-3.5 right-4 size-4 text-muted-foreground group-hover:text-brand md:static"
               />
             </Link>
           </li>

@@ -1,23 +1,26 @@
-import { ArrowLeft, TriangleAlert } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { AnswerList } from "@/features/underwriter/components/answer-list";
 import { DecisionForm } from "@/features/underwriter/components/decision-form";
 import { DecisionOutcome } from "@/features/underwriter/components/decision-outcome";
+import {
+  PageHeader,
+  Panel,
+  StatStrip,
+} from "@/features/underwriter/components/panel";
 import { PriceSteps } from "@/features/underwriter/components/price-steps";
 import { RiskLabel } from "@/features/underwriter/components/risk-label";
-import { UnderwriterHero } from "@/features/underwriter/components/underwriter-hero";
 import { getCase, listCases } from "@/features/underwriter/data";
 import {
   byLongestWait,
   formatDateTime,
   formatMoney,
   formatWaiting,
+  STATUS_LABELS,
 } from "@/features/underwriter/format";
 import { getRiskLevel } from "@/services/decision.service";
-
-export const dynamic = "force-dynamic";
 
 export default async function UnderwriterCasePage({
   params,
@@ -40,76 +43,67 @@ export default async function UnderwriterCasePage({
 
   return (
     <>
-      <UnderwriterHero>
+      <nav
+        aria-label="Breadcrumb"
+        className="mb-2 flex items-center gap-1 text-sm text-muted-foreground"
+      >
         <Link
-          href="/underwriter"
-          className="mt-8 inline-flex items-center gap-1.5 rounded-full text-sm font-semibold text-white/80 outline-none hover:text-white focus-visible:ring-[3px] focus-visible:ring-white/70"
+          href={waiting ? "/underwriter" : "/underwriter/decided"}
+          className="rounded-sm outline-none hover:text-brand focus-visible:ring-[3px] focus-visible:ring-ring/50"
         >
-          <ArrowLeft className="size-4" aria-hidden="true" />
-          All cases
+          {waiting ? "Dashboard" : "Decided cases"}
         </Link>
+        <ChevronRight className="size-4" aria-hidden="true" />
+        <span aria-current="page">{quote.id}</span>
+      </nav>
+      <PageHeader
+        title={quote.businessName}
+        description={`Submitted ${formatDateTime(quote.createdAt)}`}
+      />
 
-        <div className="mt-4 flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
-          <div className="min-w-0">
-            <h1 className="text-[2.2rem] leading-[1.05] font-bold tracking-tight break-words sm:text-5xl">
-              {quote.businessName}
-            </h1>
-            <p className="mt-3 text-white/80">
-              Case {quote.id}, submitted {formatDateTime(quote.createdAt)}
-            </p>
-          </div>
-          <div className="sm:text-right">
-            <p className="text-sm text-white/80">Suggested yearly price</p>
-            <p className="mt-1 text-[2.75rem] leading-none font-bold tracking-tight tabular-nums">
-              {formatMoney(quote.result.price)}
-            </p>
-          </div>
-        </div>
-      </UnderwriterHero>
+      <StatStrip
+        stats={[
+          {
+            label: "Suggested yearly price",
+            value: formatMoney(quote.result.price),
+          },
+          {
+            label: "Risk",
+            value: <RiskLabel level={getRiskLevel(quote.result)} />,
+          },
+          { label: "Status", value: STATUS_LABELS[quote.status] },
+          waiting
+            ? { label: "Waiting", value: formatWaiting(quote.createdAt) }
+            : {
+                label: "Final yearly price",
+                value:
+                  quote.finalPrice === null
+                    ? "None"
+                    : formatMoney(quote.finalPrice),
+              },
+        ]}
+      />
 
-      <div className="relative mx-auto -mt-16 grid max-w-6xl items-start gap-5 px-3 pb-16 sm:px-6 lg:grid-cols-[1fr_23rem]">
-        <div className="min-w-0 overflow-hidden rounded-[1.25rem] bg-card shadow-[0_18px_40px_-24px_rgb(14_11_200/0.45)]">
-          <section className="bg-panel px-5 py-6 sm:px-7">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="flex items-center gap-2 text-xl font-semibold">
-                <TriangleAlert
-                  className="size-5 text-brand"
-                  aria-hidden="true"
-                />
-                {waiting
-                  ? "Why this needs your review"
-                  : "Why this was referred"}
-              </h2>
-              <div className="flex items-center gap-3">
-                {waiting ? (
-                  <span className="text-sm text-muted-foreground tabular-nums">
-                    Waiting {formatWaiting(quote.createdAt).toLowerCase()}
-                  </span>
-                ) : null}
-                <RiskLabel level={getRiskLevel(quote.result)} />
-              </div>
-            </div>
-            <ul className="mt-3 space-y-1 pl-7">
+      <div className="mt-4 grid items-start gap-4 xl:grid-cols-[1fr_22rem]">
+        <div className="min-w-0 space-y-4">
+          <Panel title="Why this was referred">
+            <ul className="list-disc space-y-1.5 pl-5 text-sm marker:text-brand">
               {quote.result.referReasons.map((reason) => (
                 <li key={reason}>{reason}</li>
               ))}
             </ul>
-          </section>
-          <section className="border-t px-5 py-6 sm:px-7">
-            <h2 className="mb-4 text-xl font-semibold">
-              Customer&apos;s answers
-            </h2>
+          </Panel>
+          <Panel title="Customer's answers">
             <AnswerList input={quote.input} result={quote.result} />
-          </section>
-          <section className="border-t px-5 py-6 sm:px-7">
-            <h2 className="mb-4 text-xl font-semibold">Why this price?</h2>
+          </Panel>
+          <Panel title="Why this price?">
             <PriceSteps result={quote.result} />
-          </section>
+          </Panel>
         </div>
 
         <aside
           aria-label="Decision"
-          className="rounded-[1.25rem] bg-card p-5 shadow-[0_18px_40px_-24px_rgb(14_11_200/0.45)] sm:p-6 lg:sticky lg:top-6"
+          className="rounded-xl border bg-card p-4 xl:sticky xl:top-5"
         >
           {waiting ? (
             <DecisionForm

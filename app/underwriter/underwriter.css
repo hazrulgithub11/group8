@@ -1,3 +1,8 @@
+/* Tighter corners than the customer screens, for a denser work tool. */
+.underwriter-app {
+  --radius: 0.5rem;
+}
+
 /* The price chart builds up once, left to right, when a case opens. */
 @keyframes price-step {
   from {

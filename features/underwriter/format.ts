@@ -6,6 +6,9 @@ const MINUTE = 60_000;
 const plural = (count: number, unit: string) =>
   `${count} ${unit}${count === 1 ? "" : "s"}`;
 
+/** Server time for pages that show how long a case has waited. */
+export const getNow = () => Date.now();
+
 export function formatMoney(amount: number): string {
   return `RM ${amount.toLocaleString("en-MY", {
     minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,

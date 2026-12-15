@@ -41,13 +41,13 @@ export function AnswerList({
       {answers.map(({ question, answer, flagged }) => (
         <div
           key={question}
-          className="grid grid-cols-2 items-baseline gap-x-4 py-3 first:pt-0 last:pb-0 sm:grid-cols-[13rem_1fr]"
+          className="grid grid-cols-2 items-baseline gap-x-4 py-2 text-sm first:pt-0 last:pb-0"
         >
-          <dt className="text-sm text-muted-foreground">{question}</dt>
+          <dt className="text-muted-foreground">{question}</dt>
           <dd className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <span className="font-semibold tabular-nums">{answer}</span>
             {flagged ? (
-              <span className="rounded-full bg-promo-blush px-2.5 py-0.5 text-xs font-semibold">
+              <span className="rounded bg-promo-blush px-2 py-0.5 text-xs font-semibold">
                 Caused the referral
               </span>
             ) : null}

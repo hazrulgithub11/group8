@@ -97,20 +97,18 @@ export function DecisionForm({
   };
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-5">
+    <form onSubmit={submit} noValidate className="space-y-4">
       <fieldset disabled={pending}>
-        <legend className="text-xl font-bold tracking-tight">
-          Your decision
-        </legend>
-        <div className="mt-3 space-y-2">
+        <legend className="text-sm font-semibold">Your decision</legend>
+        <div className="mt-3 space-y-1.5">
           {CHOICES.map(({ type, label, hint, icon: Icon }) => (
             <label
               key={type}
               className={cn(
-                "relative flex cursor-pointer items-center gap-3 rounded-[1.1rem] p-3 transition has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50",
+                "relative flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 transition has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50",
                 choice === type
-                  ? "bg-brand text-white"
-                  : "bg-background hover:bg-panel",
+                  ? "border-brand bg-brand text-white"
+                  : "hover:bg-panel",
               )}
             >
               <input
@@ -126,15 +124,15 @@ export function DecisionForm({
               />
               <span
                 aria-hidden="true"
-                className="grid size-10 shrink-0 place-items-center rounded-full bg-card text-brand"
+                className="grid size-8 shrink-0 place-items-center rounded-md bg-brand-soft text-brand"
               >
-                <Icon className="size-5" />
+                <Icon className="size-4" />
               </span>
               <span>
-                <span className="block font-semibold">{label}</span>
+                <span className="block text-sm font-semibold">{label}</span>
                 <span
                   className={cn(
-                    "block text-sm",
+                    "block text-xs",
                     choice === type ? "text-white/80" : "text-muted-foreground",
                   )}
                 >
@@ -147,7 +145,7 @@ export function DecisionForm({
       </fieldset>
 
       {choice === "COUNTER_OFFER" ? (
-        <div className="rounded-[1.1rem] bg-panel p-4">
+        <div className="rounded-lg bg-panel p-3">
           <Label htmlFor="price">Your yearly price (RM)</Label>
           <div className="mt-2 flex items-baseline gap-2 border-b-[1.5px] border-brand/30 pb-1 focus-within:border-brand">
             <span
@@ -170,7 +168,7 @@ export function DecisionForm({
                 setError(null);
               }}
               aria-describedby="price-help"
-              className="w-full min-w-0 bg-transparent text-[1.9rem] font-bold tabular-nums outline-none"
+              className="w-full min-w-0 bg-transparent text-2xl font-semibold tabular-nums outline-none"
             />
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -190,7 +188,7 @@ export function DecisionForm({
                     setError(null);
                   }}
                   className={cn(
-                    "rounded-full px-3 py-1 text-sm font-semibold transition outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+                    "rounded-md px-2.5 py-1 text-sm font-medium transition outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
                     price === value
                       ? "bg-brand text-white"
                       : "bg-card text-brand hover:bg-brand-soft",
@@ -227,7 +225,7 @@ export function DecisionForm({
               setError(null);
             }}
             aria-describedby="note-help"
-            className="w-full resize-y rounded-[1.1rem] border border-transparent bg-background px-4 py-3 text-base outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50 md:text-sm"
+            className="w-full resize-y rounded-lg border border-input bg-card px-3 py-2 text-base outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50 md:text-sm"
           />
           <p id="note-help" className="text-sm text-muted-foreground">
             The customer will see this.
@@ -248,7 +246,7 @@ export function DecisionForm({
             size="lg"
             disabled={pending}
             className={cn(
-              "h-12 w-full rounded-full text-base font-semibold",
+              "w-full rounded-lg",
               choice === "DECLINE" &&
                 "bg-destructive text-white hover:bg-destructive/90",
             )}
