@@ -29,6 +29,8 @@ Example questionnaire body:
 {"buildingType":"WOOD","staffCount":3,"hasFryer":true,"annualRevenue":200000}
 ```
 
+`cafeName` is optional. Responses include a short `reference` such as `Q-1100`.
+
 ## Agent intake and handoff
 
 | Request | Access | What it does |
@@ -74,6 +76,15 @@ Examples for the decision body:
 Every decision needs a note. A counter-offer also needs a positive RM amount with up to two decimal places. Approval uses the indicative price. The quote retains that original price in `price`; `underwriterPrice` contains the approved, counter-offered, or purchased amount when applicable.
 
 Successful quote requests return the saved quote directly. Common fields include `id`, `status`, `input`, `price`, `factors`, and `referReasons`. Review fields include `reviewRequestedAt`, `reviewedAt`, `reviewDecision`, and `underwriterNote` when present. Invalid bodies return 400 with an `error` message and, for field validation errors, an `issues` array. A missing JSON content type on body-bearing endpoints returns 415.
+
+## Case chat
+
+| Request | What it does |
+| --- | --- |
+| `GET /api/case-chat/{id}?as=UNDERWRITER` or `?as=AGENT` | Returns the conversation about a forwarded case, oldest first. |
+| `POST /api/case-chat/{id}?as=…` | Accepts `{"text":"…"}`, saves the message and returns the conversation. |
+
+The matching staff session is required. An agent can only open chats for their own cases.
 
 ## Health
 

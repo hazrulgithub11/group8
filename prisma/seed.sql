@@ -24,7 +24,7 @@ INSERT INTO "Quote" (
 SELECT '10000000-0000-4000-8000-000000000002', "id", 'WOOD', 3, TRUE, 200000,
     'REFER', 1450,
     '[{"label":"Wooden building","amount":250},{"label":"Kitchen with a fryer","amount":200}]',
-    ARRAY['Fryer in a wooden building'], 'REFERRED', CURRENT_TIMESTAMP
+    ARRAY['Kitchen with a fryer in a wooden building'], 'REFERRED', CURRENT_TIMESTAMP
 FROM "User" WHERE "email" = 'mia@example.test'
 ON CONFLICT ("id") DO NOTHING;
 

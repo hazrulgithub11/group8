@@ -48,6 +48,7 @@ model User {
   passwordHash   String?
   customerSessions CustomerSession[]
   assignedQuotes Quote[] @relation("AgentAssignments")
+  caseMessages   CaseMessage[]
 }
 
 model CustomerSession {
@@ -70,6 +71,8 @@ model AdminSession {
 
 model Quote {
   id                  String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  referenceNumber     Int             @unique @default(autoincrement())
+  cafeName            String          @default("Neighbourhood Café")
   customerId          String          @db.Uuid
   customer            User            @relation("CustomerQuotes", fields: [customerId], references: [id], onDelete: Restrict)
   buildingType        BuildingType
@@ -94,13 +97,24 @@ model Quote {
   counterOfferPrice   Decimal?        @db.Decimal(14, 2)
   reviewedAt          DateTime?       @db.Timestamptz(3)
   purchase            Purchase?
+  messages            CaseMessage[]
   createdAt           DateTime        @default(now()) @db.Timestamptz(3)
-  referenceNumber     Int             @unique @default(autoincrement())
-  cafeName            String          @default("Neighbourhood Café")
 
   @@index([customerId, createdAt])
   @@index([status, reviewRequestedAt])
   @@index([assignedAgentId, agentAssignedAt])
+}
+
+model CaseMessage {
+  id       String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  quoteId  String   @db.Uuid
+  quote    Quote    @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  senderId String   @db.Uuid
+  sender   User     @relation(fields: [senderId], references: [id], onDelete: Restrict)
+  text     String
+  sentAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([quoteId, sentAt])
 }
 
 model Purchase {

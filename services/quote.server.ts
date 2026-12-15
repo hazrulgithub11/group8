@@ -86,12 +86,13 @@ async function currentCustomerId(): Promise<string> {
 /** Prices validated answers and saves the quote as QUOTED or REFERRED. */
 export async function createCustomerQuote(
   input: QuoteInput,
+  cafeName?: string,
 ): Promise<SavedQuote> {
   const result = priceQuote(input);
   const referred = result.decision === "REFER";
   const row = await quotes.createQuote({
     customerId: await currentCustomerId(),
-    cafeName: customer.cafeName,
+    cafeName: cafeName?.trim() || customer.cafeName,
     buildingType: input.buildingType,
     staffCount: input.staffCount,
     hasFryer: input.hasFryer,

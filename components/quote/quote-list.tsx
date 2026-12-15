@@ -66,7 +66,7 @@ export function QuoteList({ quotes }: { quotes: SavedQuote[] }) {
                   <StatusChip status={q.status} />
                 </div>
                 <p className="mt-0.5 text-sm text-muted-foreground">
-                  {q.id} · {q.createdAt}
+                  {q.reference ?? q.id} · {q.createdAt}
                 </p>
                 <p className="mt-1 text-sm text-muted-foreground">{summary(q)}</p>
                 <div className="mt-3 flex items-center justify-between gap-3">

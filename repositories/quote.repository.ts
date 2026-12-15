@@ -3,7 +3,6 @@ import "server-only";
 import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { customer } from "@/lib/quote-data";
 import type { AgentCase, PriceResult, QuoteInput, ReviewDecision, SavedQuote, StaffCase } from "@/types/quote";
 
 type StoredQuote = Prisma.QuoteGetPayload<{ include: { purchase: true } }>;
@@ -25,6 +24,7 @@ const dateFormat = new Intl.DateTimeFormat("en-GB", {
 function toSavedQuote(quote: StoredQuote): SavedQuote {
   return {
     id: quote.id,
+    reference: `Q-${quote.referenceNumber}`,
     cafeName: quote.cafeName,
     createdAt: dateFormat.format(quote.createdAt),
     purchasedAt: quote.purchase ? dateFormat.format(quote.purchase.purchasedAt) : undefined,
@@ -68,7 +68,7 @@ function toAgentCase(quote: StoredAgentCase): AgentCase {
   };
 }
 
-export async function insertQuote(email: string, input: QuoteInput, result: PriceResult) {
+export async function insertQuote(email: string, input: QuoteInput, result: PriceResult, cafeName?: string) {
   const user = await db.user.upsert({
     where: { email },
     create: { email },
@@ -78,6 +78,7 @@ export async function insertQuote(email: string, input: QuoteInput, result: Pric
   const quote = await db.quote.create({
     data: {
       ...input,
+      cafeName,
       customerId: user.id,
       pricingDecision: result.decision,
       status: result.decision === "AUTO_QUOTE" ? "QUOTED" : "REFERRED",
@@ -198,6 +199,16 @@ export async function findPendingReferrals() {
     include: { purchase: true },
   });
   return quotes.map(toStaffCase);
+}
+
+/** Every forwarded case, decided or not, for the underwriter workspace. */
+export async function listUnderwriterReferrals() {
+  const quotes = await db.quote.findMany({
+    where: underwriterReferral,
+    orderBy: [{ reviewRequestedAt: "asc" }, { id: "asc" }],
+    include: agentCaseInclude,
+  });
+  return quotes.map(toAgentCase);
 }
 
 export async function findReferral(id: string) {

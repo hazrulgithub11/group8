@@ -5,6 +5,7 @@
   "scripts": {
     "postinstall": "prisma generate",
     "db:migrate": "prisma migrate deploy",
+    "db:demo": "prisma db execute --schema prisma/schema.prisma --file prisma/demo-cases.sql",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",

@@ -35,6 +35,6 @@ export function searchClients(clients: Client[], search: string): Client[] {
   return clients.filter(
     ({ name, cases }) =>
       name.toLowerCase().includes(term) ||
-      cases.some(({ id }) => id.toLowerCase().includes(term)),
+      cases.some(({ reference }) => reference.toLowerCase().includes(term)),
   );
 }

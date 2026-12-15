@@ -94,7 +94,7 @@ export function AssignedCases({ view, onViewChange, onSessionExpired }: {
   }
 
   function caseRow(quote: AgentCase) {
-    const reference = caseReference(quote.id);
+    const reference = quote.reference ?? caseReference(quote.id);
     const active = quote.id === selectedCase?.id;
     return (
       <li key={quote.id}>

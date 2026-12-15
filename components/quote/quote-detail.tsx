@@ -79,7 +79,7 @@ export function QuoteDetail({ initialQuote }: { initialQuote: SavedQuote }) {
               {quote.purchasedAt ? ` Purchased on ${quote.purchasedAt}.` : null}
             </p>
             <p className="mt-2 text-xs text-muted-foreground">No payment was taken in this demo.</p>
-            <p className="mt-4 text-xs text-muted-foreground">Ref {quote.id}</p>
+            <p className="mt-4 text-xs text-muted-foreground">Ref {quote.reference ?? quote.id}</p>
           </section>
         ) : (
           <PriceCard

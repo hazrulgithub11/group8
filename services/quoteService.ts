@@ -15,10 +15,16 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-export async function createQuote(input: QuoteInput): Promise<SavedQuote> {
+export async function createQuote(
+  input: QuoteInput,
+  cafeName?: string,
+): Promise<SavedQuote> {
   return (await request<{ quote: SavedQuote }>("/api/quotes", {
     method: "POST",
-    body: JSON.stringify(input),
+    body: JSON.stringify({
+      ...input,
+      cafeName: cafeName?.trim() || undefined,
+    }),
   })).quote;
 }
 

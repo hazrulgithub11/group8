@@ -39,6 +39,16 @@ The same seed creates `agent@example.test`. Set `AGENT_EMAIL=agent@example.test`
 
 Open `/agent` to sign in to the dashboard. Assigned cases and Incoming show pending referrals, Clients groups the agent's cases by customer, and Outgoing shows cases already forwarded and their handoff notes.
 
+## Run the full demo
+
+1. Start the database and sample cafés: `docker compose up -d`, `npm run db:migrate`, `npm run db:demo`. Run `npm run db:demo` again at any time to reset the sample cafés.
+2. Start the app with `npm run dev`. Use separate browser windows for the customer (`/`), the agent (`/agent`) and the underwriter (`/underwriter`).
+3. Customer: answer the questionnaire with a wooden building and a fryer, then select **Request review**.
+4. Underwriter: open **New requests** and assign the agent.
+5. Agent: refresh, write a note and forward the case.
+6. Underwriter: open **Waiting cases**, chat with the agent, then accept, counter-offer or decline.
+7. Customer: refresh the quote to see the decision, then buy.
+
 ## Scripts
 
 - `npm run dev` — local development
